@@ -1,0 +1,2 @@
+dotnet publish --no-restore -c Release -p:PublishAot="false" -p:SelfContained="false" -p:PublishSingleFile="true" -p:OptimizeUi="true" -p:Platform="Any CPU" -p:TargetFramework="net10.0" -r win-x64 Mesen.sln /p:PublishProfile=UI\Properties\PublishProfiles\Release.pubxml
+pause
