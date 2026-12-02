@@ -186,7 +186,7 @@ public class CommandLineHelper
 --fullscreen - Start in fullscreen mode
 --loadLastSession - Resumes the game in the state it was left in when it was last played.
 --recordMovie=""filename.mmo"" - Start recording a movie after the specified game is loaded.
---testRunner [lua script] [rom file] - Runs a Lua script in headless mode (use emu.exit(...) to stop execution)
+--testRunner [lua script] [rom file] - Runs a Lua script in headless mode (use emu.stop(...) to stop execution)
 ";
 
 		result["General"] = general;
@@ -196,13 +196,6 @@ public class CommandLineHelper
 		result["Video"] = GetSwichesForObject("video.", typeof(VideoConfig));
 		result["Preferences"] = GetSwichesForObject("preferences.", typeof(PreferencesConfig));
 		result["NES"] = GetSwichesForObject("nes.", typeof(NesConfig));
-		result["SNES"] = GetSwichesForObject("snes.", typeof(SnesConfig));
-		result["Game Boy"] = GetSwichesForObject("gameBoy.", typeof(GameboyConfig));
-		result["GBA"] = GetSwichesForObject("gba.", typeof(GbaConfig));
-		result["PC Engine"] = GetSwichesForObject("pcEngine.", typeof(PcEngineConfig));
-		result["SMS"] = GetSwichesForObject("sms.", typeof(SmsConfig));
-		result["WS"] = GetSwichesForObject("ws.", typeof(WsConfig));
-		result["CV"] = GetSwichesForObject("cv.", typeof(CvConfig));
 
 		return result;
 	}

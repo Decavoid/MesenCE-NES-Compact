@@ -35,14 +35,13 @@ namespace Mesen.Localization
 
 				foreach(XmlNode node in _resources.SelectNodes("/Resources/Enums/Enum")!) {
 					string enumName = node.Attributes!["ID"]!.Value;
-					if(enumTypes.TryGetValue(enumName, out Type? enumType)) {
-						foreach(XmlNode enumNode in node.ChildNodes) {
-							if(Enum.TryParse(enumType, enumNode.Attributes!["ID"]!.Value, out object? value)) {
-								_enumLabelCache[(Enum)value!] = enumNode.InnerText;
-							}
+					if(!enumTypes.TryGetValue(enumName, out Type? enumType)) {
+						continue;
+					}
+					foreach(XmlNode enumNode in node.SelectNodes("Value")!) {
+						if(Enum.TryParse(enumType, enumNode.Attributes!["ID"]!.Value, out object? value)) {
+							_enumLabelCache[(Enum)value!] = enumNode.InnerText;
 						}
-					} else {
-						throw new Exception("Unknown enum type: " + enumName);
 					}
 				}
 

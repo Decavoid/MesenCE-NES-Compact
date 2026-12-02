@@ -36,8 +36,6 @@ public abstract class SdccSymbolImporter : ISymbolProvider
 	{
 		SdccSymbolImporter? importer = romFormat switch {
 			RomFormat.iNes or RomFormat.Nsf or RomFormat.VsSystem or RomFormat.VsDualSystem => new NesSdccSymbolImporter(),
-			RomFormat.Gb => new GbSdccSymbolImporter(),
-			RomFormat.Sms or RomFormat.GameGear => new SmsSdccSymbolImporter(),
 			_ => null
 		};
 
@@ -377,44 +375,6 @@ public class NesSdccSymbolImporter : SdccSymbolImporter
 			absAddr = new AddressInfo() { Address = bank * 0x4000 + (addr & 0x3FFF), Type = MemoryType.NesPrgRom };
 		} else if(addr < 0x2000) {
 			absAddr = new AddressInfo() { Address = addr & 0x7FF, Type = MemoryType.NesInternalRam };
-		} else {
-			absAddr = new();
-			return false;
-		}
-		return true;
-	}
-}
-
-public class SmsSdccSymbolImporter : SdccSymbolImporter
-{
-	protected override bool TryDecodeAddress(int addr, out AddressInfo absAddr)
-	{
-		int bank = addr >> 16;
-		addr &= 0xFFFF;
-
-		if(addr >= 0xC000) {
-			absAddr = new AddressInfo() { Address = (addr & 0x1FFF), Type = MemoryType.SmsWorkRam };
-		} else if(addr < 0xC000) {
-			absAddr = new AddressInfo() { Address = bank * 0x4000 + (addr & 0x3FFF), Type = MemoryType.SmsPrgRom };
-		} else {
-			absAddr = new();
-			return false;
-		}
-		return true;
-	}
-}
-
-public class GbSdccSymbolImporter : SdccSymbolImporter
-{
-	protected override bool TryDecodeAddress(int addr, out AddressInfo absAddr)
-	{
-		int bank = addr >> 16;
-		addr &= 0xFFFF;
-
-		if(addr >= 0xC000) {
-			absAddr = new AddressInfo() { Address = (addr & 0x1FFF), Type = MemoryType.GbWorkRam };
-		} else if(addr < 0xC000) {
-			absAddr = new AddressInfo() { Address = bank * 0x4000 + (addr & 0x3FFF), Type = MemoryType.GbPrgRom };
 		} else {
 			absAddr = new();
 			return false;

@@ -29,7 +29,7 @@ uint32_t DisassemblySearch::SearchDisassembly(CpuType cpuType, const char* searc
 
 	vector<DisassemblyResult> rows = _disassembler->Disassemble(cpuType, bank);
 	if(rows.empty()) {
-		return -1;
+		return 0;
 	}
 	int step = options.SearchBackwards ? -1 : 1;
 

@@ -49,7 +49,7 @@ namespace Mesen.Config
 
 		[ObservableProperty] public partial bool HighlightBreakpoints { get; set; } = false;
 
-		[ObservableProperty] public partial MemoryType MemoryType { get; set; } = MemoryType.SnesMemory;
+		[ObservableProperty] public partial MemoryType MemoryType { get; set; } = MemoryType.NesMemory;
 
 		public HexEditorConfig()
 		{

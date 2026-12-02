@@ -129,5 +129,5 @@ int16_t CdlManager::GetCdlFlags(MemoryType memType, uint32_t addr)
 
 CodeDataLogger* CdlManager::GetCodeDataLogger(MemoryType memType)
 {
-	return _codeDataLoggers[(int)memType];
+	return DebugUtilities::IsNesMemory(memType) ? _codeDataLoggers[(int)memType] : nullptr;
 }

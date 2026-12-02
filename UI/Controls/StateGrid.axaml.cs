@@ -253,11 +253,8 @@ namespace Mesen.Controls
 				return;
 			}
 
-			List<KeyMapping> mappings = new List<ControllerConfig>() {
-				ConfigManager.Config.Nes.Port1, ConfigManager.Config.Snes.Port1, ConfigManager.Config.PcEngine.Port1,
-				ConfigManager.Config.Gameboy.Controller, ConfigManager.Config.Gba.Controller, ConfigManager.Config.Sms.Port1,
-				ConfigManager.Config.Ws.ControllerHorizontal
-			}.SelectMany((a) => new List<KeyMapping>() { a.Mapping1, a.Mapping2, a.Mapping3, a.Mapping4 }).ToList();
+			ControllerConfig port = ConfigManager.Config.Nes.Port1;
+			KeyMapping[] mappings = [port.Mapping1, port.Mapping2, port.Mapping3, port.Mapping4];
 
 			List<ushort> keyCodes = InputApi.GetPressedKeys();
 

@@ -151,8 +151,8 @@ protected:
 	MemoryDumper* _memoryDumper;
 	Debugger* _debugger;
 
-	CpuType _cpuType = CpuType::Snes;
-	MemoryType _cpuMemoryType = MemoryType::SnesMemory;
+	CpuType _cpuType = CpuType::Nes;
+	MemoryType _cpuMemoryType = MemoryType::NesMemory;
 
 	vector<RowPart> _rowParts;
 
@@ -306,7 +306,7 @@ protected:
 			//Display PC
 			RowPart rowPart = {};
 			rowPart.DisplayInHex = true;
-			rowPart.MinWidth = DebugUtilities::GetProgramCounterSize(_cpuType);
+			rowPart.MinWidth = 4;
 			WriteIntValue(row, ((TraceLoggerType*)this)->GetProgramCounter(cpuState), rowPart);
 			row += "  ";
 

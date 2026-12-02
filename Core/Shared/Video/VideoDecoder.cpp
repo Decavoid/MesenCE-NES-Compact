@@ -18,7 +18,7 @@ VideoDecoder::VideoDecoder(Emulator* emu)
 	_emu = emu;
 	_frameChanged = false;
 	_stopFlag = false;
-	_baseFrameSize = { 256, 239 };
+	_baseFrameSize = { 256, 240 };
 	_lastFrameSize = _baseFrameSize;
 }
 
@@ -65,11 +65,9 @@ FrameInfo VideoDecoder::GetFrameInfo()
 void VideoDecoder::UpdateVideoFilter()
 {
 	VideoFilterType newFilter = _emu->GetSettings()->GetVideoConfig().VideoFilter;
-	ConsoleType consoleType = _emu->GetConsoleType();
 
-	if(_videoFilterType != newFilter || _videoFilter == nullptr || _consoleType != consoleType || _forceFilterUpdate) {
+	if(_videoFilterType != newFilter || _videoFilter == nullptr || _forceFilterUpdate) {
 		_videoFilterType = newFilter;
-		_consoleType = consoleType;
 
 		_videoFilter.reset(_emu->GetVideoFilter());
 		_scaleFilter = ScaleFilter::GetScaleFilter(_emu, _videoFilterType);

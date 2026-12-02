@@ -135,7 +135,9 @@ else
 endif
 
 
-CORESRC := $(shell find Core -name '*.cpp')
+# The NES also supports the SNES controller, mouse (header-only) and NTT keypad.
+CORESRC := $(shell find Core/NES Core/Netplay Core/Shared Core/Debugger -name '*.cpp' ! -name 'ExpressionEvaluator.*.cpp' ! -name 'CdReader.cpp' ! -name 'S3511ARtc.cpp')
+CORESRC += Core/Debugger/ExpressionEvaluator.Nes.cpp Core/SNES/Input/SnesController.cpp Core/SNES/Input/SnesNttDataKeypad.cpp
 COREOBJ := $(CORESRC:.cpp=.o)
 
 UTILSRC := $(shell find Utilities -name '*.cpp' -o -name '*.c')

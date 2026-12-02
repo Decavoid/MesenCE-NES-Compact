@@ -227,7 +227,7 @@ namespace Mesen.Interop
 		public string RomPath = "";
 		public string PatchPath = "";
 		public RomFormat Format = RomFormat.Unknown;
-		public ConsoleType ConsoleType = ConsoleType.Snes;
+		public ConsoleType ConsoleType = ConsoleType.Nes;
 		public InteropDipSwitchInfo DipSwitches;
 		public HashSet<CpuType> CpuTypes = new HashSet<CpuType>();
 
@@ -290,12 +290,6 @@ namespace Mesen.Interop
 		public FirmwareType Firmware;
 		public UInt32 Size;
 		public UInt32 AltSize;
-	}
-
-	public struct SufamiTurboFilePromptMessage
-	{
-		[MarshalAs(UnmanagedType.ByValArray, SizeConst = 5000)]
-		public byte[] Filename;
 	}
 
 	public struct ExecuteShortcutParams

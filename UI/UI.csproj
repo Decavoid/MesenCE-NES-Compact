@@ -63,14 +63,14 @@
 	</PropertyGroup>
 	<ItemGroup>
 	  <None Remove="Assets\MsgBoxInfo.png" />
-	  <None Remove="Debugger\Documentation\GbaDocumentation.json" />
-	  <None Remove="Debugger\Documentation\GbDocumentation.json" />
+
+
 	  <None Remove="Debugger\Documentation\NesDocumentation.json" />
-	  <None Remove="Debugger\Documentation\PceDocumentation.json" />
-	  <None Remove="Debugger\Documentation\SmsDocumentation.json" />
-	  <None Remove="Debugger\Documentation\SnesDocumentation.json" />
-	  <None Remove="Debugger\Documentation\SpcDocumentation.json" />
-	  <None Remove="Debugger\Documentation\WsDocumentation.json" />
+
+
+
+
+
 	  <None Remove="Debugger\HighlightAssembly.xshd" />
 	  <None Remove="Debugger\HighlightLua.xshd" />
 	  <None Remove="Debugger\Utilities\LuaDocumentation.json" />
@@ -122,8 +122,22 @@
     <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="12.1.0" />
     <PackageReference Include="Dock.Model.Mvvm" Version="12.1.0" />
     <PackageReference Include="Dotnet.Bundle" Version="*" />
-    <PackageReference Include="ELFSharp" Version="2.17.3" />
    </ItemGroup>
+  <ItemGroup>
+    <NonNesUI Include="Interop\ConsoleState\*" Exclude="Interop\ConsoleState\NesState.cs" />
+    <NonNesUI Include="Debugger\StatusViews\*" Exclude="Debugger\StatusViews\BaseConsoleStatusViewModel.cs;Debugger\StatusViews\Nes*" />
+    <NonNesUI Include="Debugger\RegisterViewer\*" Exclude="Debugger\RegisterViewer\Nes*" />
+    <NonNesUI Include="Debugger\Views\*EventViewerConfigView*" Exclude="Debugger\Views\NesEventViewerConfigView*" />
+    <NonNesUI Include="Config\Debugger\*EventViewerConfig.cs" Exclude="Config\Debugger\EventViewerConfig.cs;Config\Debugger\NesEventViewerConfig.cs" />
+    <NonNesUI Include="Config\Debugger\*DebuggerConfig.cs" Exclude="Config\Debugger\DebuggerConfig.cs;Config\Debugger\NesDebuggerConfig.cs" />
+    <NonNesUI Include="Debugger\Integration\ElfImporter.cs;Debugger\Integration\LegacyPceasSymbolFile.cs;Debugger\Integration\PceasSymbolImporter.cs;Debugger\Integration\PceDbgImporter.cs;Debugger\Integration\RgbdsSymbolFile.cs;Debugger\Integration\SnesDbgImporter.cs;Debugger\Integration\WlaDxImporter.cs" />
+    <NonNesUI Include="Views\SnesConfig*;Views\SnesInput*;Views\Gameboy*;Views\Gba*;Views\Pce*;Views\Sms*;Views\Cv*;Views\Ws*;Views\OtherConsoles*" />
+    <NonNesUI Include="ViewModels\Snes*;ViewModels\Gameboy*;ViewModels\Gba*;ViewModels\Pce*;ViewModels\Sms*;ViewModels\Cv*;ViewModels\Ws*;ViewModels\OtherConsoles*;ViewModels\SaveSpc*" />
+    <NonNesUI Include="Config\GameboyConfig.cs;Config\GbaConfig.cs;Config\PcEngineConfig.cs;Config\SmsConfig.cs;Config\SnesConfig.cs;Config\CvConfig.cs;Config\WsConfig.cs;Config\SnesControllerConfig.cs;Config\SmsControllerConfig.cs;Config\CvControllerConfig.cs" />
+    <NonNesUI Include="Windows\SaveSpc*" />
+    <Compile Remove="@(NonNesUI)" />
+    <AvaloniaXaml Remove="@(NonNesUI)" />
+  </ItemGroup>
   <ItemGroup>
     <Compile Update="Controls\ButtonWithIcon.axaml.cs">
       <DependentUpon>ButtonWithIcon.axaml</DependentUpon>
@@ -587,7 +601,8 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
-	  <AvaloniaResource Include="Assets\**" />
+	  <AvaloniaResource Include="Assets\**" Exclude="Assets\*Debugger.png;Assets\SnesIcon.png;Assets\GameboyIcon.png;Assets\GbaIcon.png;Assets\PceIcon.png;Assets\SmsIcon.png;Assets\WsIcon.png" />
+	  <AvaloniaResource Include="Assets\Debugger.png" />
 	  <AvaloniaResource Include="Styles\AvaloniaEditStyles.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </AvaloniaResource>
@@ -626,13 +641,13 @@
     <AvaloniaResource Include="ThirdParty\DataBox\Themes\Fluent.axaml" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Debugger\Documentation\WsDocumentation.json" />
-    <EmbeddedResource Include="Debugger\Documentation\SmsDocumentation.json" />
-    <EmbeddedResource Include="Debugger\Documentation\GbaDocumentation.json" />
-    <EmbeddedResource Include="Debugger\Documentation\SpcDocumentation.json" />
-    <EmbeddedResource Include="Debugger\Documentation\PceDocumentation.json" />
-    <EmbeddedResource Include="Debugger\Documentation\GbDocumentation.json" />
-    <EmbeddedResource Include="Debugger\Documentation\SnesDocumentation.json" />
+
+
+
+
+
+
+
     <EmbeddedResource Include="Debugger\Documentation\NesDocumentation.json" />
     <EmbeddedResource Include="Debugger\HighlightLua.xshd" />
     <EmbeddedResource Include="Debugger\HighlightAssembly.xshd" />
@@ -669,7 +684,7 @@
 		<DllExtension>dylib</DllExtension>
 	</PropertyGroup>
 	<ItemGroup>
-		<DependencyFiles Include="$(ProjectDir)Dependencies/**/*" />
+		<DependencyFiles Include="$(ProjectDir)Dependencies/**/*" Exclude="$(ProjectDir)Dependencies/Satellaview/**/*;$(ProjectDir)Dependencies/Internal/CheatDb.Snes.json" />
 		
 		<!-- Only include the core DLL into the zip file for "release" builds (when OptimizeUi is true) -->
 		<DependencyFiles Condition="'$(OptimizeUi)'=='true'" Include="$(OutDir)MesenCore.$(DllExtension)" />
@@ -678,7 +693,7 @@
 		<NugetDependencyFiles Include="$(OutDir)libSkiaSharp.$(DllExtension)" />
 	</ItemGroup>
 
-	<Target Name="ZipDependencies" BeforeTargets="PreBuildEvent" AfterTargets="Restore" Inputs="@(DependencyFiles);@(NugetDependencyFiles);$(OutDir)NugetTimestamp.txt" Outputs="$(ProjectDir)Dependencies.zip">
+	<Target Name="ZipDependencies" BeforeTargets="PreBuildEvent" AfterTargets="Restore" Inputs="$(MSBuildProjectFullPath);@(DependencyFiles);@(NugetDependencyFiles);$(OutDir)NugetTimestamp.txt" Outputs="$(ProjectDir)Dependencies.zip">
 		<RemoveDir Directories="$(OutDir)Dependencies" />
 		<Copy SourceFiles="@(DependencyFiles)" DestinationFolder="$(OutDir)Dependencies/%(RecursiveDir)" />
 

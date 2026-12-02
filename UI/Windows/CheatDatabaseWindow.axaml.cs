@@ -25,7 +25,7 @@ namespace Mesen.Windows
 		private TextBox _searchBox;
 
 		[Obsolete("For designer only")]
-		public CheatDatabaseWindow() : this(ConsoleType.Snes) { }
+		public CheatDatabaseWindow() : this(ConsoleType.Nes) { }
 
 		public CheatDatabaseWindow(ConsoleType consoleType)
 		{

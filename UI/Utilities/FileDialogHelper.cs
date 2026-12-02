@@ -15,7 +15,6 @@ namespace Mesen.Utilities
 		public const string MovieFileExt = "[[MOVIEFILES]]";
 		public const string MesenMovieExt = "mmo";
 		public const string BizHawkMovieExt = "bk2";
-		public const string GbaHawkMovieExt = "gbmv";
 		public const string TblExt = "tbl";
 		public const string PaletteExt = "pal";
 		public const string TraceExt = "txt";
@@ -31,15 +30,12 @@ namespace Mesen.Utilities
 		public const string IpsExt = "ips";
 		public const string CdlExt = "cdl";
 		public const string DbgFileExt = "dbg";
-		public const string ElfFileExt = "elf";
 		public const string SymFileExt = "sym";
 		public const string CdbFileExt = "cdb";
 		public const string MesenLabelExt = "mlb";
 		public const string NesAsmLabelExt = "fns";
 		public const string BinExt = "bin";
 		public const string NesExt = "nes";
-		public const string SufamiTurboExt = "st";
-		public const string SpcExt = "spc";
 		public const string ShaderExt = "slangp";
 
 		public static async Task<string?> OpenFile(string? initialFolder, Window? parent, params string[] extensions)
@@ -54,33 +50,19 @@ namespace Mesen.Utilities
 					if(ext == FileDialogHelper.RomExt) {
 						filter.Add(new FilePickerFileType("All supported files") {
 							Patterns = new List<string>() {
-								"*.sfc", "*.fig", "*.smc", "*.bs", "*.st", "*.spc",
 								"*.nes", "*.fds", "*.qd", "*.unif", "*.unf", "*.studybox", "*.nsf", "*.nsfe",
-								"*.gb", "*.gbc", "*.gbx", "*.gbs",
-								"*.pce", "*.sgx", "*.cue", "*.hes",
-								"*.sms", "*.gg", "*.sg", "*.col",
-								"*.gba",
-								"*.ws", "*.wsc", "*.pc2",
 								"*.zip", "*.7z",
 								"*.ips", "*.bps"
 							}
 						});
-						filter.Add(new FilePickerFileType("SNES ROM files") { Patterns = new List<string>() { "*.sfc", "*.fig", "*.smc", "*.bs", "*.st", "*.spc" } });
 						filter.Add(new FilePickerFileType("NES ROM files") { Patterns = new List<string>() { "*.nes", "*.fds", "*.qd", "*.unif", "*.unf", "*.studybox", "*.nsf", "*.nsfe" } });
-						filter.Add(new FilePickerFileType("GB ROM files") { Patterns = new List<string>() { "*.gb", "*.gbc", "*.gbx", "*.gbs" } });
-						filter.Add(new FilePickerFileType("GBA ROM files") { Patterns = new List<string>() { "*.gba" } });
-						filter.Add(new FilePickerFileType("PC Engine ROM files") { Patterns = new List<string>() { "*.pce", "*.sgx", "*.cue", "*.hes" } });
-						filter.Add(new FilePickerFileType("SMS / GG ROM files") { Patterns = new List<string>() { "*.sms", "*.gg" } });
-						filter.Add(new FilePickerFileType("SG-1000 ROM files") { Patterns = new List<string>() { "*.sg" } });
-						filter.Add(new FilePickerFileType("ColecoVision ROM files") { Patterns = new List<string>() { "*.col" } });
-						filter.Add(new FilePickerFileType("WonderSwan ROM files") { Patterns = new List<string>() { "*.ws", "*.wsc", "*.pc2" } });
 						filter.Add(new FilePickerFileType("Patch files (IPS/BPS)") { Patterns = new List<string>() { "*.ips", "*.bps" } });
 					} else if(ext == FileDialogHelper.FirmwareExt) {
-						filter.Add(new FilePickerFileType("All firmware files") { Patterns = new List<string>() { "*.sfc", "*.pce", "*.nes", "*.bin", "*.rom", "*.col", "*.sms", "*.gg", "*.gba", "*.ws", "*.wsc" } });
+						filter.Add(new FilePickerFileType("All firmware files") { Patterns = new List<string>() { "*.nes", "*.bin", "*.rom" } });
 					} else if(ext == FileDialogHelper.LabelFileExt) {
-						filter.Add(new FilePickerFileType("All label files") { Patterns = new List<string>() { "*.mlb", "*.sym", "*.dbg", "*.fns", "*.elf", "*.cdb" } });
+						filter.Add(new FilePickerFileType("All label files") { Patterns = new List<string>() { "*.mlb", "*.sym", "*.dbg", "*.fns", "*.cdb" } });
 					} else if(ext == FileDialogHelper.MovieFileExt) {
-						filter.Add(new FilePickerFileType("All movies files") { Patterns = new List<string>() { "*.mmo", "*.bk2", "*.gbmv" } });
+						filter.Add(new FilePickerFileType("All movies files") { Patterns = new List<string>() { "*.mmo", "*.bk2" } });
 					} else {
 						filter.Add(new FilePickerFileType(ext.ToUpper() + " files") { Patterns = new List<string>() { "*." + ext } });
 					}

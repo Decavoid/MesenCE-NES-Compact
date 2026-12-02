@@ -13,13 +13,7 @@
 
 // clang-format off
 const std::initializer_list<string> VirtualFile::RomExtensions = {
-	".nes", ".fds", ".qd", ".unif", ".unf", ".nsf", ".nsfe", ".studybox",
-	".sfc", ".swc", ".fig", ".smc", ".bs", ".st", ".spc",
-	".gb", ".gbc", ".gbx", ".gbs",
-	".pce", ".sgx", ".cue", ".hes",
-	".sms", ".gg", ".sg", ".col",
-	".gba",
-	".ws", ".wsc", ".pc2"
+	".nes", ".fds", ".qd", ".unif", ".unf", ".nsf", ".nsfe", ".studybox"
 };
 // clang-format on
 

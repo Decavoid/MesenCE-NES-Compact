@@ -25,7 +25,7 @@ namespace Mesen.Debugger.ViewModels
 		[ObservableProperty] public partial List<object> FileMenuActions { get; private set; } = new();
 		[ObservableProperty] public partial List<object> ViewMenuActions { get; private set; } = new();
 
-		private BaseState? _state = null;
+		private NesState? _state = null;
 
 		public CpuType CpuType
 		{
@@ -34,9 +34,6 @@ namespace Mesen.Debugger.ViewModels
 		}
 
 		private RomInfo _romInfo = new RomInfo();
-		private byte _snesReg4210;
-		private byte _snesReg4211;
-		private byte _snesReg4212;
 
 		public RegisterViewerWindowViewModel()
 		{
@@ -90,24 +87,7 @@ namespace Mesen.Debugger.ViewModels
 
 		public void RefreshData()
 		{
-			if(_romInfo.ConsoleType == ConsoleType.Snes) {
-				_snesReg4210 = DebugApi.GetMemoryValue(MemoryType.SnesMemory, 0x4210);
-				_snesReg4211 = DebugApi.GetMemoryValue(MemoryType.SnesMemory, 0x4211);
-				_snesReg4212 = DebugApi.GetMemoryValue(MemoryType.SnesMemory, 0x4212);
-				_state = DebugApi.GetConsoleState<SnesState>(ConsoleType.Snes);
-			} else if(_romInfo.ConsoleType == ConsoleType.Nes) {
-				_state = DebugApi.GetConsoleState<NesState>(ConsoleType.Nes);
-			} else if(_romInfo.ConsoleType == ConsoleType.Gameboy) {
-				_state = DebugApi.GetConsoleState<GbState>(ConsoleType.Gameboy);
-			} else if(_romInfo.ConsoleType == ConsoleType.PcEngine) {
-				_state = DebugApi.GetConsoleState<PceState>(ConsoleType.PcEngine);
-			} else if(_romInfo.ConsoleType == ConsoleType.Sms) {
-				_state = DebugApi.GetConsoleState<SmsState>(ConsoleType.Sms);
-			} else if(_romInfo.ConsoleType == ConsoleType.Gba) {
-				_state = DebugApi.GetConsoleState<GbaState>(ConsoleType.Gba);
-			} else if(_romInfo.ConsoleType == ConsoleType.Ws) {
-				_state = DebugApi.GetConsoleState<WsState>(ConsoleType.Ws);
-			}
+			_state = _romInfo.ConsoleType == ConsoleType.Nes ? DebugApi.GetConsoleState<NesState>(ConsoleType.Nes) : null;
 
 			Dispatcher.UIThread.Post(() => {
 				RefreshTabs();
@@ -116,28 +96,11 @@ namespace Mesen.Debugger.ViewModels
 
 		public void RefreshTabs()
 		{
-			if(_state == null) {
+			if(_state is not NesState nesState) {
 				return;
 			}
 
-			List<RegisterViewerTab> tabs = new List<RegisterViewerTab>();
-			BaseState lastState = _state;
-
-			if(lastState is SnesState snesState) {
-				tabs = SnesRegisterViewer.GetTabs(ref snesState, _romInfo.CpuTypes, _snesReg4210, _snesReg4211, _snesReg4212);
-			} else if(lastState is NesState nesState) {
-				tabs = NesRegisterViewer.GetTabs(ref nesState);
-			} else if(lastState is GbState gbState) {
-				tabs = GbRegisterViewer.GetTabs(ref gbState);
-			} else if(lastState is PceState pceState) {
-				tabs = PceRegisterViewer.GetTabs(ref pceState);
-			} else if(lastState is SmsState smsState) {
-				tabs = SmsRegisterViewer.GetTabs(ref smsState, _romInfo.Format);
-			} else if(lastState is GbaState gbaState) {
-				tabs = GbaRegisterViewer.GetTabs(ref gbaState);
-			} else if(lastState is WsState wsState) {
-				tabs = WsRegisterViewer.GetTabs(ref wsState);
-			}
+			List<RegisterViewerTab> tabs = NesRegisterViewer.GetTabs(ref nesState);
 
 			foreach(RegisterViewerTab tab in tabs) {
 				tab.ColumnWidths = Config.ColumnWidths;

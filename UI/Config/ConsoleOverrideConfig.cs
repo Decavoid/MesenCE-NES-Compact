@@ -32,23 +32,6 @@ public partial class ConsoleOverrideConfig : BaseConfig<GameConfig>
 			return null;
 		}
 
-		switch(romInfo.ConsoleType) {
-			case ConsoleType.Snes: return ConfigManager.Config.Snes.ConfigOverrides;
-			case ConsoleType.Gameboy: return ConfigManager.Config.Gameboy.ConfigOverrides;
-			case ConsoleType.Nes: return ConfigManager.Config.Nes.ConfigOverrides;
-			case ConsoleType.PcEngine: return ConfigManager.Config.PcEngine.ConfigOverrides;
-			case ConsoleType.Sms:
-				if(romInfo.Format == RomFormat.ColecoVision) {
-					return ConfigManager.Config.Cv.ConfigOverrides;
-				} else if(romInfo.Format == RomFormat.GameGear) {
-					return ConfigManager.Config.Sms.GgConfigOverrides;
-				} else {
-					return ConfigManager.Config.Sms.ConfigOverrides;
-				}
-			case ConsoleType.Gba: return ConfigManager.Config.Gba.ConfigOverrides;
-			case ConsoleType.Ws: return ConfigManager.Config.Ws.ConfigOverrides;
-		}
-
-		return null;
+		return ConfigManager.Config.Nes.ConfigOverrides;
 	}
 }

@@ -16,7 +16,6 @@ namespace Mesen.Config
 		[ObservableProperty] public partial bool AutoLoadCdlFiles { get; set; } = false;
 		[ObservableProperty] public partial bool AutoLoadSymFiles { get; set; } = true;
 		[ObservableProperty] public partial bool AutoLoadCdbFiles { get; set; } = true;
-		[ObservableProperty] public partial bool AutoLoadElfFiles { get; set; } = true;
 		[ObservableProperty] public partial bool AutoLoadFnsFiles { get; set; } = true;
 
 		[ObservableProperty] public partial bool ResetLabelsOnImport { get; set; } = true;

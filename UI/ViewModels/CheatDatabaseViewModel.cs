@@ -24,7 +24,7 @@ namespace Mesen.ViewModels
 		[ObservableProperty] public partial string SearchString { get; set; } = "";
 
 		[Obsolete("For designer only")]
-		public CheatDatabaseViewModel() : this(ConsoleType.Snes) { }
+		public CheatDatabaseViewModel() : this(ConsoleType.Nes) { }
 
 		public CheatDatabaseViewModel(ConsoleType consoleType)
 		{

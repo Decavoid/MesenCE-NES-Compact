@@ -159,13 +159,6 @@ namespace Mesen.Debugger.ViewModels
 				DebuggerShortcut.OpenSpriteViewer,
 				DebuggerShortcut.OpenPaletteViewer,
 
-				DebuggerShortcut.OpenSpcDebugger,
-				DebuggerShortcut.OpenSa1Debugger,
-				DebuggerShortcut.OpenSt018Debugger,
-				DebuggerShortcut.OpenGameboyDebugger,
-				DebuggerShortcut.OpenGsuDebugger,
-				DebuggerShortcut.OpenNecDspDebugger,
-				DebuggerShortcut.OpenCx4Debugger,
 			});
 
 			MemoryToolsShortcuts = CreateShortcutList(new DebuggerShortcut[] {

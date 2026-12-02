@@ -39,8 +39,6 @@ private:
 	CpuType _cpuType;
 	bool _initialized = false;
 
-	template<CpuType type> uint32_t GetFullOpCode();
-
 public:
 	DisassemblyInfo();
 	DisassemblyInfo(uint32_t cpuAddress, uint8_t cpuFlags, CpuType cpuType, MemoryType memType, MemoryDumper* memoryDumper);
@@ -69,7 +67,6 @@ public:
 
 	bool IsUnconditionalJump();
 	bool IsJump();
-	void UpdateCpuFlags(uint8_t& cpuFlags);
 
 	EffectiveAddressInfo GetEffectiveAddress(Debugger* debugger, void* cpuState, CpuType type);
 

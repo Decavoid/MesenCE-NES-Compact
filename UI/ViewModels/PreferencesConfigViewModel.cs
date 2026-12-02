@@ -71,11 +71,7 @@ namespace Mesen.ViewModels
 				EmulatorShortcut.ToggleOsd,
 
 				EmulatorShortcut.ToggleBgLayer1,
-				EmulatorShortcut.ToggleBgLayer2,
-				EmulatorShortcut.ToggleBgLayer3,
-				EmulatorShortcut.ToggleBgLayer4,
 				EmulatorShortcut.ToggleSprites1,
-				EmulatorShortcut.ToggleSprites2,
 				EmulatorShortcut.EnableAllLayers,
 
 				EmulatorShortcut.ToggleLagCounter,

@@ -35,27 +35,6 @@
 		<DataTemplate DataType="{x:Type vm:NesConfigViewModel}">
 			<v:NesConfigView />
 		</DataTemplate>
-		<DataTemplate DataType="{x:Type vm:SnesConfigViewModel}">
-			<v:SnesConfigView />
-		</DataTemplate>
-		<DataTemplate DataType="{x:Type vm:GameboyConfigViewModel}">
-			<v:GameboyConfigView />
-		</DataTemplate>
-		<DataTemplate DataType="{x:Type vm:GbaConfigViewModel}">
-			<v:GbaConfigView />
-		</DataTemplate>
-		<DataTemplate DataType="{x:Type vm:PceConfigViewModel}">
-			<v:PceConfigView />
-		</DataTemplate>
-		<DataTemplate DataType="{x:Type vm:SmsConfigViewModel}">
-			<v:SmsConfigView />
-		</DataTemplate>
-		<DataTemplate DataType="{x:Type vm:WsConfigViewModel}">
-			<v:WsConfigView />
-		</DataTemplate>
-		<DataTemplate DataType="{x:Type vm:OtherConsolesConfigViewModel}">
-			<v:OtherConsolesConfigView />
-		</DataTemplate>
 		<DataTemplate DataType="{x:Type vm:PreferencesConfigViewModel}">
 			<v:PreferencesConfigView />
 		</DataTemplate>
@@ -121,69 +100,6 @@
 				</TabItem.Header>
 			</TabItem>
 
-			<TabItem Content="{Binding Snes}">
-				<TabItem.Header>
-					<StackPanel Orientation="Horizontal">
-						<Image Source="/Assets/SnesIcon.png" Margin="0 0 10 0" />
-						<TextBlock VerticalAlignment="Center" Text="{l:Translate tabSnes}" />
-					</StackPanel>
-				</TabItem.Header>
-			</TabItem>
-
-			<TabItem Content="{Binding Gameboy}">
-				<TabItem.Header>
-					<StackPanel Orientation="Horizontal">
-						<Image Source="/Assets/GameboyIcon.png" Margin="0 0 10 0" />
-						<TextBlock VerticalAlignment="Center" Text="{l:Translate tabGameboy}" />
-					</StackPanel>
-				</TabItem.Header>
-			</TabItem>
-
-			<TabItem Content="{Binding Gba}">
-				<TabItem.Header>
-					<StackPanel Orientation="Horizontal">
-						<Image Source="/Assets/GbaIcon.png" Margin="0 0 10 0" />
-						<TextBlock VerticalAlignment="Center" Text="{l:Translate tabGba}" />
-					</StackPanel>
-				</TabItem.Header>
-			</TabItem>
-
-			<TabItem Content="{Binding PcEngine}">
-				<TabItem.Header>
-					<StackPanel Orientation="Horizontal">
-						<Image Source="/Assets/PceIcon.png" Margin="0 0 10 0" />
-						<TextBlock VerticalAlignment="Center" Text="{l:Translate tabPcEngine}" />
-					</StackPanel>
-				</TabItem.Header>
-			</TabItem>
-
-			<TabItem Content="{Binding Sms}">
-				<TabItem.Header>
-					<StackPanel Orientation="Horizontal">
-						<Image Source="/Assets/SmsIcon.png" Margin="0 0 10 0" />
-						<TextBlock VerticalAlignment="Center" Text="{l:Translate tabSms}" />
-					</StackPanel>
-				</TabItem.Header>
-			</TabItem>
-
-			<TabItem Content="{Binding Ws}">
-				<TabItem.Header>
-					<StackPanel Orientation="Horizontal">
-						<Image Source="/Assets/WsIcon.png" Margin="0 0 10 0" />
-						<TextBlock VerticalAlignment="Center" Text="{l:Translate tabWs}" />
-					</StackPanel>
-				</TabItem.Header>
-			</TabItem>
-			
-			<TabItem Content="{Binding OtherConsoles}">
-				<TabItem.Header>
-					<StackPanel Orientation="Horizontal">
-						<Image Source="/Assets/Drive.png" Margin="0 0 10 0" />
-						<TextBlock VerticalAlignment="Center" Text="{l:Translate tabOtherConsoles}" />
-					</StackPanel>
-				</TabItem.Header>
-			</TabItem>
-			
 			<TabItem IsEnabled="False" MinHeight="10">
 				<TabItem.Header>
 					<Rectangle Fill="{StaticResource MesenGrayBorderColor}" Height="1" />

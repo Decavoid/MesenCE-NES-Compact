@@ -3,7 +3,7 @@
 # This build produces a build optimized via profiling (i.e PGO)
 #
 # ROM files must be copied to the PGOHelper/PGOGames folder beforehand - all supported rom files in that folder will be executed as part of the profiling process.
-# Using a variety of roms is recommended (e.g different consoles/mappers, etc.)
+# Use ROMs with different NES mappers to exercise their emulation code.
 #
 # This will produce the following binary: bin/linux-x64/Release/linux-x64/publish/Mesen
 PLAT="x64"

@@ -32,27 +32,9 @@
 	</Window.Resources>
 	
 	<Window.DataTemplates>
-		<DataTemplate DataType="{x:Type cfg:SnesEventViewerConfig}">
-			<v:SnesEventViewerConfigView />
-		</DataTemplate>
 		<DataTemplate DataType="{x:Type cfg:NesEventViewerConfig}">
 			<v:NesEventViewerConfigView />
 		</DataTemplate>
-		<DataTemplate DataType="{x:Type cfg:GbEventViewerConfig}">
-			<v:GbEventViewerConfigView />
-		</DataTemplate>
-		<DataTemplate DataType="{x:Type cfg:GbaEventViewerConfig}">
-			<v:GbaEventViewerConfigView />
-		</DataTemplate>
-		<DataTemplate DataType="{x:Type cfg:PceEventViewerConfig}">
-			<v:PceEventViewerConfigView />
-		</DataTemplate>
-		<DataTemplate DataType="{x:Type cfg:SmsEventViewerConfig}">
-			<v:SmsEventViewerConfigView />
-		</DataTemplate>
-		<DataTemplate DataType="{x:Type cfg:WsEventViewerConfig}">
-			<v:WsEventViewerConfigView />
-		</DataTemplate>	
 	</Window.DataTemplates>
 	
 	<DockPanel>

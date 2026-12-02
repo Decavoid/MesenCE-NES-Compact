@@ -214,10 +214,6 @@
 								Content="{l:Translate chkAutoLoadSymFiles}"
 							/>
 							<CheckBox
-								IsChecked="{Binding Integration.AutoLoadElfFiles}"
-								Content="{l:Translate chkAutoLoadElfFiles}"
-							/>
-							<CheckBox
 								IsChecked="{Binding Integration.AutoLoadCdbFiles}"
 								Content="{l:Translate chkAutoLoadCdbFiles}"
 							/>

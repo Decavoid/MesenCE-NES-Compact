@@ -8,13 +8,6 @@
 
 class IConsole;
 class Emulator;
-class SnesCpu;
-class SnesPpu;
-class Spc;
-class BaseCartridge;
-class SnesMemoryManager;
-class InternalRegisters;
-class SnesDmaController;
 class EmuSettings;
 
 class ExpressionEvaluator;
@@ -61,9 +54,8 @@ private:
 
 	CpuInfo _debuggers[(int)DebugUtilities::GetLastCpuType() + 1];
 
-	CpuType _mainCpuType = CpuType::Snes;
+	static constexpr CpuType _mainCpuType = CpuType::Nes;
 	unordered_set<CpuType> _cpuTypes;
-	ConsoleType _consoleType = ConsoleType::Snes;
 
 	unique_ptr<ScriptManager> _scriptManager;
 	unique_ptr<MemoryDumper> _memoryDumper;
@@ -92,7 +84,6 @@ private:
 	__noinline bool ProcessStepBack(IDebugger* debugger);
 
 	template<CpuType type, typename DebuggerType> DebuggerType* GetDebugger();
-	template<CpuType type> uint64_t GetCpuCycleCount();
 	template<CpuType type, typename T> void ProcessScripts(uint32_t addr, T& value, MemoryOperationType opType);
 	template<CpuType type, typename T> void ProcessScripts(uint32_t addr, T& value, MemoryType memType, MemoryOperationType opType);
 
@@ -115,8 +106,6 @@ public:
 
 	template<CpuType cpuType, MemoryType memType, MemoryOperationType opType, typename T> void ProcessMemoryAccess(uint32_t addr, T& value);
 
-	template<CpuType type> void ProcessIdleCycle();
-	template<CpuType type> void ProcessHaltedCpu();
 	template<CpuType type, typename T> void ProcessPpuRead(uint16_t addr, T& value, MemoryType memoryType, MemoryOperationType opType);
 	template<CpuType type, typename T> void ProcessPpuWrite(uint16_t addr, T& value, MemoryType memoryType);
 	template<CpuType type> void ProcessPpuCycle();

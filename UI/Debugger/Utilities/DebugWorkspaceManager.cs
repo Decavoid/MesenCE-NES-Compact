@@ -84,13 +84,6 @@ namespace Mesen.Debugger.Utilities
 				}
 			}
 
-			if(SymbolProvider == null && ConfigManager.Config.Debug.Integration.AutoLoadElfFiles) {
-				string? symPath = GetMatchingFile(FileDialogHelper.ElfFileExt);
-				if(symPath != null) {
-					LoadElfFile(symPath, false);
-				}
-			}
-
 			if(SymbolProvider == null && ConfigManager.Config.Debug.Integration.AutoLoadMlbFiles) {
 				string? mlbPath = GetMatchingFile(FileDialogHelper.MesenLabelExt);
 				if(mlbPath != null) {
@@ -131,14 +124,6 @@ namespace Mesen.Debugger.Utilities
 			}
 		}
 
-		public static void LoadElfFile(string path, bool showResult)
-		{
-			if(File.Exists(path) && Path.GetExtension(path).ToLower() == "." + FileDialogHelper.ElfFileExt) {
-				ResetLabels();
-				ElfImporter.Import(path, showResult, _romInfo.ConsoleType.GetMainCpuType());
-			}
-		}
-
 		public static void LoadCdbFile(string path, bool showResult)
 		{
 			if(File.Exists(path) && Path.GetExtension(path).ToLower() == "." + FileDialogHelper.CdbFileExt) {
@@ -151,46 +136,8 @@ namespace Mesen.Debugger.Utilities
 		{
 			if(File.Exists(path) && Path.GetExtension(path).ToLower() == "." + FileDialogHelper.SymFileExt) {
 				string symContent = File.ReadAllText(path);
-				if(symContent.Contains("[labels]") || symContent.Contains("this file was created with wlalink")) {
-					//Assume WLA-DX symbol files
-					WlaDxImporter? importer = null;
-					switch(_romInfo.ConsoleType) {
-						case ConsoleType.Snes:
-							if(_romInfo.CpuTypes.Contains(CpuType.Gameboy)) {
-								importer = new GbWlaDxImporter();
-							} else {
-								importer = new SnesWlaDxImporter();
-							}
-							break;
-
-						case ConsoleType.Gameboy: importer = new GbWlaDxImporter(); break;
-						case ConsoleType.PcEngine: importer = new PceWlaDxImporter(); break;
-						case ConsoleType.Sms: importer = new SmsWlaDxImporter(); break;
-					}
-
-					if(importer != null) {
-						ResetLabels();
-						importer.Import(path, showResult);
-						SymbolProvider = importer;
-					}
-				} else {
-					if(_romInfo.CpuTypes.Contains(CpuType.Gameboy)) {
-						if(RgbdsSymbolFile.IsValidFile(path)) {
-							RgbdsSymbolFile.Import(path, showResult);
-						} else {
-							BassLabelFile.Import(path, showResult, CpuType.Gameboy);
-						}
-					} else {
-						if(_romInfo.ConsoleType == ConsoleType.PcEngine && PceasSymbolImporter.IsValidFile(symContent)) {
-							PceasSymbolImporter importer = new PceasSymbolImporter();
-							importer.Import(path, showResult);
-							SymbolProvider = importer;
-						} else if(_romInfo.ConsoleType == ConsoleType.PcEngine && LegacyPceasSymbolFile.IsValidFile(symContent)) {
-							LegacyPceasSymbolFile.Import(path, showResult);
-						} else {
-							BassLabelFile.Import(path, showResult, _romInfo.ConsoleType.GetMainCpuType());
-						}
-					}
+				if(!symContent.Contains("[labels]") && !symContent.Contains("this file was created with wlalink")) {
+					BassLabelFile.Import(path, showResult, CpuType.Nes);
 				}
 			}
 		}
@@ -227,7 +174,6 @@ namespace Mesen.Debugger.Utilities
 				case FileDialogHelper.DbgFileExt: LoadDbgSymbolFile(filename, showResult); break;
 				case FileDialogHelper.SymFileExt: LoadSymFile(filename, showResult); break;
 				case FileDialogHelper.CdbFileExt: LoadCdbFile(filename, showResult); break;
-				case FileDialogHelper.ElfFileExt: LoadElfFile(filename, showResult); break;
 				case FileDialogHelper.MesenLabelExt: LoadMesenLabelFile(filename, showResult); break;
 				case FileDialogHelper.NesAsmLabelExt: LoadNesAsmLabelFile(filename, showResult); break;
 				case FileDialogHelper.CdlExt: LoadCdlFile(filename); SymbolProvider = symbolProvider; break;

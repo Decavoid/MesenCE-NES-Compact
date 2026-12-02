@@ -35,44 +35,9 @@ extern "C"
 		_emu->GetSettings()->SetEmulationConfig(config);
 	}
 
-	DllExport void __stdcall SetGameboyConfig(GameboyConfig config)
-	{
-		_emu->GetSettings()->SetGameboyConfig(config);
-	}
-
-	DllExport void __stdcall SetGbaConfig(GbaConfig config)
-	{
-		_emu->GetSettings()->SetGbaConfig(config);
-	}
-
-	DllExport void __stdcall SetPcEngineConfig(PcEngineConfig config)
-	{
-		_emu->GetSettings()->SetPcEngineConfig(config);
-	}
-
 	DllExport void __stdcall SetNesConfig(NesConfig config)
 	{
 		_emu->GetSettings()->SetNesConfig(config);
-	}
-
-	DllExport void __stdcall SetSnesConfig(SnesConfig config)
-	{
-		_emu->GetSettings()->SetSnesConfig(config);
-	}
-
-	DllExport void __stdcall SetSmsConfig(SmsConfig config)
-	{
-		_emu->GetSettings()->SetSmsConfig(config);
-	}
-
-	DllExport void __stdcall SetCvConfig(CvConfig config)
-	{
-		_emu->GetSettings()->SetCvConfig(config);
-	}
-
-	DllExport void __stdcall SetWsConfig(WsConfig config)
-	{
-		_emu->GetSettings()->SetWsConfig(config);
 	}
 
 	DllExport void __stdcall SetGameConfig(GameConfig config)

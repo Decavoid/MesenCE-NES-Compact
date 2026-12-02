@@ -236,10 +236,10 @@ namespace Mesen.ViewModels
 				new ContextMenuSeparator(),
 				new MainMenuAction(EmulatorShortcut.PowerOff) { ActionType = ActionType.PowerOff },
 
-				new ContextMenuSeparator() { IsVisible = () => IsGameRunning && RomInfo.ConsoleType != ConsoleType.Gameboy && RomInfo.Format != RomFormat.GameGear && RomInfo.ConsoleType != ConsoleType.Gba },
+				new ContextMenuSeparator() { IsVisible = () => IsGameRunning },
 				new MainMenuAction() {
 					ActionType = ActionType.GameConfig,
-					IsVisible = () => IsGameRunning && RomInfo.ConsoleType != ConsoleType.Gameboy && RomInfo.Format != RomFormat.GameGear && RomInfo.ConsoleType != ConsoleType.Gba,
+					IsVisible = () => IsGameRunning,
 					IsEnabled = () => IsGameRunning,
 					OnClick = () => {
 						new GameConfigWindow().ShowCenteredDialog((Control)wnd);
@@ -472,42 +472,12 @@ namespace Mesen.ViewModels
 				new MainMenuAction() {
 					ActionType = ActionType.Region,
 					IsEnabled = () => IsGameRunning,
-					IsVisible = () => (
-						!IsGameRunning ||
-						MainWindow.RomInfo.ConsoleType != ConsoleType.Gameboy && MainWindow.RomInfo.ConsoleType != ConsoleType.Gba
-					),
 					SubActions = new List<object>() {
 						GetRegionMenuItem(ConsoleRegion.Auto),
-						GetPcEngineModelMenuItem(PceConsoleType.Auto),
-						GetWsModelMenuItem(WsModel.Auto),
 						new ContextMenuSeparator(),
 						GetRegionMenuItem(ConsoleRegion.Ntsc),
-						GetRegionMenuItem(ConsoleRegion.NtscJapan),
 						GetRegionMenuItem(ConsoleRegion.Pal),
 						GetRegionMenuItem(ConsoleRegion.Dendy),
-						GetPcEngineModelMenuItem(PceConsoleType.PcEngine),
-						GetPcEngineModelMenuItem(PceConsoleType.SuperGrafx),
-						GetPcEngineModelMenuItem(PceConsoleType.TurboGrafx),
-						GetWsModelMenuItem(WsModel.Monochrome),
-						GetWsModelMenuItem(WsModel.Color),
-						GetWsModelMenuItem(WsModel.SwanCrystal),
-						GetWsModelMenuItem(WsModel.PocketChallenge),
-					}
-				},
-
-				new MainMenuAction() {
-					ActionType = ActionType.Region,
-					DynamicText = () => ResourceHelper.GetEnumText(ActionType.Region) + (MainWindow.RomInfo.ConsoleType != ConsoleType.Gameboy ? " (GB)" : ""),
-					IsVisible = () => IsGameRunning && MainWindow.RomInfo.CpuTypes.Contains(CpuType.Gameboy),
-					SubActions = new List<object>() {
-						GetGameboyModelMenuItem(GameboyModel.AutoFavorBest),
-						GetGameboyModelMenuItem(GameboyModel.AutoFavorGbc),
-						GetGameboyModelMenuItem(GameboyModel.AutoFavorSgb),
-						GetGameboyModelMenuItem(GameboyModel.AutoFavorGb),
-						new ContextMenuSeparator(),
-						GetGameboyModelMenuItem(GameboyModel.Gameboy),
-						GetGameboyModelMenuItem(GameboyModel.GameboyColor),
-						GetGameboyModelMenuItem(GameboyModel.SuperGameboy),
 					}
 				},
 
@@ -535,34 +505,6 @@ namespace Mesen.ViewModels
 				new MainMenuAction() {
 					ActionType = ActionType.Nes,
 					OnClick = () => OpenConfig(wnd, ConfigWindowTab.Nes)
-				},
-				new MainMenuAction() {
-					ActionType = ActionType.Snes,
-					OnClick = () => OpenConfig(wnd, ConfigWindowTab.Snes)
-				},
-				new MainMenuAction() {
-					ActionType = ActionType.Gameboy,
-					OnClick = () => OpenConfig(wnd, ConfigWindowTab.Gameboy)
-				},
-				new MainMenuAction() {
-					ActionType = ActionType.Gba,
-					OnClick = () => OpenConfig(wnd, ConfigWindowTab.Gba)
-				},
-				new MainMenuAction() {
-					ActionType = ActionType.PcEngine,
-					OnClick = () => OpenConfig(wnd, ConfigWindowTab.PcEngine)
-				},
-				new MainMenuAction() {
-					ActionType = ActionType.Sms,
-					OnClick = () => OpenConfig(wnd, ConfigWindowTab.Sms)
-				},
-				new MainMenuAction() {
-					ActionType = ActionType.Ws,
-					OnClick = () => OpenConfig(wnd, ConfigWindowTab.Ws)
-				},
-				new MainMenuAction() {
-					ActionType = ActionType.OtherConsoles,
-					OnClick = () => OpenConfig(wnd, ConfigWindowTab.OtherConsoles)
 				},
 				new ContextMenuSeparator(),
 
@@ -607,97 +549,10 @@ namespace Mesen.ViewModels
 			return new MainMenuAction() {
 				ActionType = ActionType.Custom,
 				DynamicText = () => ResourceHelper.GetEnumText(region),
-				IsVisible = () => {
-					if(MainWindow.RomInfo.ConsoleType == ConsoleType.PcEngine || MainWindow.RomInfo.ConsoleType == ConsoleType.Gameboy || MainWindow.RomInfo.ConsoleType == ConsoleType.Ws) {
-						return false;
-					}
-
-					return region switch {
-						ConsoleRegion.Ntsc => true,
-						ConsoleRegion.NtscJapan => MainWindow.RomInfo.Format == RomFormat.GameGear,
-						ConsoleRegion.Pal => MainWindow.RomInfo.Format != RomFormat.GameGear,
-						ConsoleRegion.Dendy => MainWindow.RomInfo.ConsoleType == ConsoleType.Nes,
-						ConsoleRegion.Auto or _ => true
-					};
-				},
-				IsSelected = () => MainWindow.RomInfo.ConsoleType switch {
-					ConsoleType.Snes => ConfigManager.Config.Snes.Region == region,
-					ConsoleType.Nes => ConfigManager.Config.Nes.Region == region,
-					ConsoleType.Sms => (
-						MainWindow.RomInfo.Format switch {
-							RomFormat.ColecoVision => ConfigManager.Config.Cv.Region,
-							RomFormat.GameGear => ConfigManager.Config.Sms.GameGearRegion,
-							_ => ConfigManager.Config.Sms.Region
-						} == region
-					),
-					_ => region == ConsoleRegion.Auto
-				},
+				IsSelected = () => ConfigManager.Config.Nes.Region == region,
 				OnClick = () => {
-					switch(MainWindow.RomInfo.ConsoleType) {
-						case ConsoleType.Snes:
-							ConfigManager.Config.Snes.Region = region;
-							ConfigManager.Config.Snes.ApplyConfig();
-							break;
-
-						case ConsoleType.Nes:
-							ConfigManager.Config.Nes.Region = region;
-							ConfigManager.Config.Nes.ApplyConfig();
-							break;
-
-						case ConsoleType.Sms:
-							switch(MainWindow.RomInfo.Format) {
-								default: case RomFormat.Sms: ConfigManager.Config.Sms.Region = region; break;
-								case RomFormat.GameGear: ConfigManager.Config.Sms.GameGearRegion = region; break;
-								case RomFormat.ColecoVision: ConfigManager.Config.Cv.Region = region; break;
-							}
-							ConfigManager.Config.Sms.ApplyConfig();
-							ConfigManager.Config.Cv.ApplyConfig();
-							break;
-
-						default:
-							break;
-					}
-				}
-			};
-		}
-
-		private MainMenuAction GetPcEngineModelMenuItem(PceConsoleType model)
-		{
-			return new MainMenuAction() {
-				ActionType = ActionType.Custom,
-				CustomText = ResourceHelper.GetEnumText(model),
-				IsVisible = () => MainWindow.RomInfo.ConsoleType == ConsoleType.PcEngine,
-				IsSelected = () => ConfigManager.Config.PcEngine.ConsoleType == model,
-				OnClick = () => {
-					ConfigManager.Config.PcEngine.ConsoleType = model;
-					ConfigManager.Config.PcEngine.ApplyConfig();
-				}
-			};
-		}
-
-		private MainMenuAction GetWsModelMenuItem(WsModel model)
-		{
-			return new MainMenuAction() {
-				ActionType = ActionType.Custom,
-				CustomText = ResourceHelper.GetEnumText(model),
-				IsVisible = () => MainWindow.RomInfo.ConsoleType == ConsoleType.Ws,
-				IsSelected = () => ConfigManager.Config.Ws.Model == model,
-				OnClick = () => {
-					ConfigManager.Config.Ws.Model = model;
-					ConfigManager.Config.Ws.ApplyConfig();
-				}
-			};
-		}
-
-		private MainMenuAction GetGameboyModelMenuItem(GameboyModel model)
-		{
-			return new MainMenuAction() {
-				ActionType = ActionType.Custom,
-				CustomText = ResourceHelper.GetEnumText(model),
-				IsSelected = () => ConfigManager.Config.Gameboy.Model == model,
-				OnClick = () => {
-					ConfigManager.Config.Gameboy.Model = model;
-					ConfigManager.Config.Gameboy.ApplyConfig();
+					ConfigManager.Config.Nes.Region = region;
+					ConfigManager.Config.Nes.ApplyConfig();
 				}
 			};
 		}
@@ -856,14 +711,6 @@ namespace Mesen.ViewModels
 				new MainMenuAction(EmulatorShortcut.TakeScreenshot) {
 					ActionType = ActionType.TakeScreenshot,
 				},
-
-				new MainMenuAction() {
-					ActionType = ActionType.SaveSpcFile,
-					IsVisible = () => MainWindow.RomInfo.CpuTypes.Contains(CpuType.Spc),
-					OnClick = () => {
-						ApplicationHelper.GetOrCreateUniqueWindow(wnd, () => new SaveSpcFileWindow());
-					}
-				},
 			};
 		}
 
@@ -976,7 +823,6 @@ namespace Mesen.ViewModels
 
 		private void InitDebugMenu(Window wnd)
 		{
-			Func<bool> isSuperGameBoy = () => MainWindow.RomInfo.ConsoleType == ConsoleType.Snes && MainWindow.RomInfo.Format == RomFormat.Gb;
 			Func<bool> isNesFormat = () => MainWindow.RomInfo.ConsoleType == ConsoleType.Nes && (MainWindow.RomInfo.Format == RomFormat.iNes || MainWindow.RomInfo.Format == RomFormat.VsSystem || MainWindow.RomInfo.Format == RomFormat.VsDualSystem);
 
 			DebugMenuItems = new List<object>() {
@@ -985,48 +831,6 @@ namespace Mesen.ViewModels
 					Shortcut = () => ConfigManager.Config.Debug.Shortcuts.Get(DebuggerShortcut.OpenDebugger),
 					IsEnabled = () => IsGameRunning,
 					OnClick = () => DebuggerWindow.GetOrOpenWindow(MainWindow.RomInfo.ConsoleType.GetMainCpuType())
-				},
-				new ContextMenuAction() {
-					ActionType = ActionType.OpenSpcDebugger,
-					Shortcut = () => ConfigManager.Config.Debug.Shortcuts.Get(DebuggerShortcut.OpenSpcDebugger),
-					IsVisible = () => MainWindow.RomInfo.CpuTypes.Contains(CpuType.Spc),
-					OnClick = () => DebuggerWindow.GetOrOpenWindow(CpuType.Spc)
-				},
-				new ContextMenuAction() {
-					ActionType = ActionType.OpenCx4Debugger,
-					Shortcut = () => ConfigManager.Config.Debug.Shortcuts.Get(DebuggerShortcut.OpenCx4Debugger),
-					IsVisible = () => MainWindow.RomInfo.CpuTypes.Contains(CpuType.Cx4),
-					OnClick = () => DebuggerWindow.GetOrOpenWindow(CpuType.Cx4)
-				},
-				new ContextMenuAction() {
-					ActionType = ActionType.OpenNecDspDebugger,
-					Shortcut = () => ConfigManager.Config.Debug.Shortcuts.Get(DebuggerShortcut.OpenNecDspDebugger),
-					IsVisible = () => MainWindow.RomInfo.CpuTypes.Contains(CpuType.NecDsp),
-					OnClick = () => DebuggerWindow.GetOrOpenWindow(CpuType.NecDsp)
-				},
-				new ContextMenuAction() {
-					ActionType = ActionType.OpenGsuDebugger,
-					Shortcut = () => ConfigManager.Config.Debug.Shortcuts.Get(DebuggerShortcut.OpenGsuDebugger),
-					IsVisible = () => MainWindow.RomInfo.CpuTypes.Contains(CpuType.Gsu),
-					OnClick = () => DebuggerWindow.GetOrOpenWindow(CpuType.Gsu)
-				},
-				new ContextMenuAction() {
-					ActionType = ActionType.OpenSa1Debugger,
-					Shortcut = () => ConfigManager.Config.Debug.Shortcuts.Get(DebuggerShortcut.OpenSa1Debugger),
-					IsVisible = () => MainWindow.RomInfo.CpuTypes.Contains(CpuType.Sa1),
-					OnClick = () => DebuggerWindow.GetOrOpenWindow(CpuType.Sa1)
-				},
-				new ContextMenuAction() {
-					ActionType = ActionType.OpenSt018Debugger,
-					Shortcut = () => ConfigManager.Config.Debug.Shortcuts.Get(DebuggerShortcut.OpenSt018Debugger),
-					IsVisible = () => MainWindow.RomInfo.CpuTypes.Contains(CpuType.St018),
-					OnClick = () => DebuggerWindow.GetOrOpenWindow(CpuType.St018)
-				},
-				new ContextMenuAction() {
-					ActionType = ActionType.OpenGameboyDebugger,
-					Shortcut = () => ConfigManager.Config.Debug.Shortcuts.Get(DebuggerShortcut.OpenGameboyDebugger),
-					IsVisible = () => MainWindow.RomInfo.ConsoleType == ConsoleType.Snes && MainWindow.RomInfo.CpuTypes.Contains(CpuType.Gameboy),
-					OnClick = () => DebuggerWindow.GetOrOpenWindow(CpuType.Gameboy)
 				},
 				new ContextMenuSeparator(),
 				new ContextMenuAction() {
@@ -1115,52 +919,6 @@ namespace Mesen.ViewModels
 					IsEnabled = () => IsGameRunning,
 					OnClick = () => DebugWindowManager.GetOrOpenDebugWindow(() => new WatchWindow(new WatchWindowViewModel()))
 				},
-				new ContextMenuSeparator() { IsVisible = isSuperGameBoy },
-				new ContextMenuAction() {
-					ActionType = ActionType.OpenTilemapViewer,
-					HintText = () => "GB",
-					IsVisible = isSuperGameBoy,
-					IsEnabled = () => IsGameRunning,
-					OnClick = () => DebugWindowManager.OpenDebugWindow(() => new TilemapViewerWindow(CpuType.Gameboy))
-				},
-				new ContextMenuAction() {
-					ActionType = ActionType.OpenTileViewer,
-					HintText = () => "GB",
-					IsVisible = isSuperGameBoy,
-					IsEnabled = () => IsGameRunning,
-					OnClick = () => DebugWindowManager.OpenDebugWindow(() => new TileViewerWindow(CpuType.Gameboy))
-				},
-				new ContextMenuAction() {
-					ActionType = ActionType.OpenSpriteViewer,
-					HintText = () => "GB",
-					IsVisible = isSuperGameBoy,
-					IsEnabled = () => IsGameRunning,
-					OnClick = () => DebugWindowManager.OpenDebugWindow(() => new SpriteViewerWindow(CpuType.Gameboy))
-				},
-				new ContextMenuAction() {
-					ActionType = ActionType.OpenPaletteViewer,
-					HintText = () => "GB",
-					IsVisible = isSuperGameBoy,
-					IsEnabled = () => IsGameRunning,
-					OnClick = () => DebugWindowManager.OpenDebugWindow(() => new PaletteViewerWindow(CpuType.Gameboy))
-				},
-
-				new ContextMenuSeparator() { IsVisible = isSuperGameBoy },
-				new ContextMenuAction() {
-					ActionType = ActionType.OpenEventViewer,
-					HintText = () => "GB",
-					IsVisible = isSuperGameBoy,
-					IsEnabled = () => IsGameRunning,
-					OnClick = () => EventViewerWindow.GetOrOpenWindow(CpuType.Gameboy)
-				},
-				new ContextMenuAction() {
-					ActionType = ActionType.OpenAssembler,
-					HintText = () => "GB",
-					IsVisible = isSuperGameBoy,
-					IsEnabled = () => IsGameRunning,
-					OnClick = () => DebugWindowManager.OpenDebugWindow(() => new AssemblerWindow(new AssemblerWindowViewModel(CpuType.Gameboy)))
-				},
-
 				new ContextMenuSeparator() { IsVisible = isNesFormat },
 				new ContextMenuAction() {
 					ActionType = ActionType.OpenNesHeaderEditor,

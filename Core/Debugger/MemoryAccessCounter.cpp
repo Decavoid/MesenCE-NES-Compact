@@ -13,7 +13,7 @@ MemoryAccessCounter::MemoryAccessCounter(Debugger* debugger)
 	//Enable breaking on uninit reads when debugger is opened at power on
 	_enableBreakOnUninitRead = _debugger->GetConsole()->GetMasterClock() < 1000;
 
-	for(int i = (int)DebugUtilities::GetLastCpuMemoryType() + 1; i < DebugUtilities::GetMemoryTypeCount(); i++) {
+	for(int i = (int)MemoryType::NesPrgRom; i <= (int)MemoryType::NesChrRom; i++) {
 		uint32_t memSize = _debugger->GetMemoryDumper()->GetMemorySize((MemoryType)i);
 		if(memSize > 0) {
 			_counters[i] = vector<AddressCounters>(memSize);
@@ -79,6 +79,10 @@ void MemoryAccessCounter::ResetCounts()
 
 void MemoryAccessCounter::GetAccessCounts(uint32_t offset, uint32_t length, MemoryType memoryType, AddressCounters counts[])
 {
+	if(!DebugUtilities::IsNesMemory(memoryType)) {
+		return;
+	}
+
 	if(DebugUtilities::IsRelativeMemory(memoryType)) {
 		AddressInfo addr = {};
 		addr.Type = memoryType;

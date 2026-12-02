@@ -57,25 +57,6 @@ namespace Mesen.Config
 				UsePredictiveBreakpoints = Debugger.UsePredictiveBreakpoints,
 				SingleBreakpointPerInstruction = Debugger.SingleBreakpointPerInstruction,
 
-				SnesBreakOnBrk = Debugger.Snes.BreakOnBrk,
-				SnesBreakOnCop = Debugger.Snes.BreakOnCop,
-				SnesBreakOnWdm = Debugger.Snes.BreakOnWdm,
-				SnesBreakOnStp = Debugger.Snes.BreakOnStp,
-				SnesBreakOnInvalidPpuAccess = Debugger.Snes.BreakOnInvalidPpuAccess,
-				SnesBreakOnReadDuringAutoJoy = Debugger.Snes.BreakOnReadDuringAutoJoy,
-				SnesUseAltSpcOpNames = Debugger.Snes.UseAltSpcOpNames,
-				SnesIgnoreDspReadWrites = Debugger.Snes.IgnoreDspReadWrites,
-
-				SpcBreakOnBrk = Debugger.Snes.SpcBreakOnBrk,
-				SpcBreakOnStpSleep = Debugger.Snes.SpcBreakOnStpSleep,
-
-				GbBreakOnInvalidOamAccess = Debugger.Gameboy.GbBreakOnInvalidOamAccess,
-				GbBreakOnInvalidVramAccess = Debugger.Gameboy.GbBreakOnInvalidVramAccess,
-				GbBreakOnDisableLcdOutsideVblank = Debugger.Gameboy.GbBreakOnDisableLcdOutsideVblank,
-				GbBreakOnInvalidOpCode = Debugger.Gameboy.GbBreakOnInvalidOpCode,
-				GbBreakOnNopLoad = Debugger.Gameboy.GbBreakOnNopLoad,
-				GbBreakOnOamCorruption = Debugger.Gameboy.GbBreakOnOamCorruption,
-
 				NesBreakOnBrk = Debugger.Nes.BreakOnBrk,
 				NesBreakOnUnofficialOpCode = Debugger.Nes.BreakOnUnofficialOpCode,
 				NesBreakOnUnstableOpCode = Debugger.Nes.BreakOnUnstableOpCode,
@@ -87,19 +68,6 @@ namespace Mesen.Config
 				NesBreakOnInvalidVramAccess = Debugger.Nes.BreakOnInvalidVramAccess,
 				NesBreakOnInvalidOamWrite = Debugger.Nes.BreakOnInvalidOamWrite,
 				NesBreakOnDmaInputRead = Debugger.Nes.BreakOnDmaInputRead,
-
-				PceBreakOnBrk = Debugger.Pce.BreakOnBrk,
-				PceBreakOnUnofficialOpCode = Debugger.Pce.BreakOnUnofficialOpCode,
-				PceBreakOnInvalidVramAddress = Debugger.Pce.BreakOnInvalidVramAddress,
-
-				SmsBreakOnNopLoad = Debugger.Sms.BreakOnNopLoad,
-
-				GbaBreakOnInvalidOpCode = Debugger.Gba.BreakOnInvalidOpCode,
-				GbaBreakOnNopLoad = Debugger.Gba.BreakOnNopLoad,
-				GbaBreakOnUnalignedMemAccess = Debugger.Gba.BreakOnUnalignedMemAccess,
-				GbaDisMode = Debugger.Gba.DisassemblyMode,
-
-				WsBreakOnUndefinedOpCode = Debugger.Ws.BreakOnUndefinedOpCode,
 
 				ScriptAllowIoOsAccess = ScriptWindow.AllowIoOsAccess,
 				ScriptAllowNetworkAccess = ScriptWindow.AllowNetworkAccess,
@@ -169,7 +137,7 @@ namespace Mesen.Config
 		[MarshalAs(UnmanagedType.I1)] public bool GbaBreakOnNopLoad;
 		[MarshalAs(UnmanagedType.I1)] public bool GbaBreakOnInvalidOpCode;
 		[MarshalAs(UnmanagedType.I1)] public bool GbaBreakOnUnalignedMemAccess;
-		public GbaDisassemblyMode GbaDisMode;
+		public byte GbaDisMode;
 
 		[MarshalAs(UnmanagedType.I1)] public bool WsBreakOnUndefinedOpCode;
 

@@ -64,7 +64,7 @@ namespace Mesen.Debugger.ViewModels
 			StyleProvider = new TraceLoggerStyleProvider(this);
 
 			if(Design.IsDesignMode) {
-				Tabs = new() { new TraceLoggerOptionTab(this, CpuType.Nes, Config.GetCpuConfig(CpuType.Nes), true) };
+				Tabs = new() { new TraceLoggerOptionTab(this, CpuType.Nes, Config.NesConfig, true) };
 				SelectedTab = Tabs[0];
 				return;
 			}
@@ -218,7 +218,7 @@ namespace Mesen.Debugger.ViewModels
 			bool showEnableButton = romInfo.CpuTypes.Count > 1;
 			StyleProvider.SetConsoleType(romInfo.ConsoleType);
 			foreach(CpuType type in romInfo.CpuTypes) {
-				tabs.Add(AddDisposable(new TraceLoggerOptionTab(this, type, Config.GetCpuConfig(type), showEnableButton)));
+				tabs.Add(AddDisposable(new TraceLoggerOptionTab(this, type, Config.NesConfig, showEnableButton)));
 			}
 
 			Tabs = tabs;
@@ -235,8 +235,8 @@ namespace Mesen.Debugger.ViewModels
 
 			RomInfo romInfo = EmuApi.GetRomInfo();
 			foreach(CpuType cpuType in romInfo.CpuTypes) {
-				showByteCode |= Config.GetCpuConfig(cpuType).ShowByteCode;
-				isStartLoggingEnabled |= Config.GetCpuConfig(cpuType).Enabled;
+				showByteCode |= Config.NesConfig.ShowByteCode;
+				isStartLoggingEnabled |= Config.NesConfig.Enabled;
 			}
 
 			UpdateCoreOptions();
@@ -250,12 +250,12 @@ namespace Mesen.Debugger.ViewModels
 		{
 			RomInfo romInfo = EmuApi.GetRomInfo();
 			foreach(CpuType cpuType in romInfo.CpuTypes) {
-				TraceLoggerCpuConfig cfg = Config.GetCpuConfig(cpuType);
+				TraceLoggerCpuConfig cfg = Config.NesConfig;
 				InteropTraceLoggerOptions options = new InteropTraceLoggerOptions() {
 					Enabled = romInfo.CpuTypes.Count == 1 || cfg.Enabled,
 					UseLabels = cfg.UseLabels,
 					IndentCode = cfg.IndentCode,
-					Format = Encoding.UTF8.GetBytes(cfg.UseCustomFormat ? cfg.Format : TraceLoggerOptionTab.GetAutoFormat(cfg, cpuType)),
+					Format = Encoding.UTF8.GetBytes(cfg.UseCustomFormat ? cfg.Format : TraceLoggerOptionTab.GetAutoFormat(cfg)),
 					Condition = Encoding.UTF8.GetBytes(cfg.Condition)
 				};
 
@@ -411,7 +411,7 @@ namespace Mesen.Debugger.ViewModels
 
 			List<CodeLineData> lines = new(rowCount);
 
-			CodeLineData emptyLine = new CodeLineData(CpuType.Snes);
+			CodeLineData emptyLine = new CodeLineData(CpuType.Nes);
 			int emptyLineCount = rowCount - rows.Length;
 			for(int i = 0; i < emptyLineCount; i++) {
 				lines.Add(emptyLine);
@@ -450,12 +450,11 @@ namespace Mesen.Debugger.ViewModels
 		public Control HelpTooltip => ExpressionTooltipHelper.GetHelpTooltip(CpuType, false);
 		public Control FormatTooltip => GetFormatTooltip();
 
-		public CpuType CpuType { get; set; } = CpuType.Snes;
+		public CpuType CpuType { get; set; } = CpuType.Nes;
 
 		public string LogOptionsTitle { get; }
 		public bool ShowEnableButton { get; }
-		public bool ShowStatusFormat { get; }
-		public bool ShowIndentCode { get; }
+
 		public TraceLoggerCpuConfig Options { get; }
 
 		[ObservableProperty] public partial string Format { get; set; } = "";
@@ -470,15 +469,13 @@ namespace Mesen.Debugger.ViewModels
 			Options = options;
 
 			ShowEnableButton = showEnableButton;
-			ShowStatusFormat = cpuType != CpuType.Cx4 && cpuType != CpuType.NecDsp;
-			ShowIndentCode = cpuType != CpuType.Gsu;
 
 			AddDisposable(ReactiveHelper.RegisterRecursiveObserver(options, OnOptionsChanged));
 			UpdateFormat();
 
 			if(string.IsNullOrWhiteSpace(Options.Format)) {
 				//Set custom format to the default if it's empty
-				Options.Format = GetAutoFormat(Options, CpuType);
+				Options.Format = GetAutoFormat(Options);
 			}
 
 			TabName = ResourceHelper.GetEnumText(cpuType);
@@ -512,18 +509,14 @@ namespace Mesen.Debugger.ViewModels
 		private void UpdateFormat()
 		{
 			if(!Options.UseCustomFormat) {
-				Format = GetAutoFormat(Options, CpuType);
+				Format = GetAutoFormat(Options);
 			}
 		}
 
-		public static string GetAutoFormat(TraceLoggerCpuConfig cfg, CpuType cpuType)
+		public static string GetAutoFormat(TraceLoggerCpuConfig cfg)
 		{
 			string format = "";
-			int alignValue = cpuType switch {
-				CpuType.Gba => 42,
-				CpuType.Ws => 36,
-				_ => 24
-			};
+			int alignValue = 24;
 
 			void addTag(bool condition, string formatText, int align = 0)
 			{
@@ -538,90 +531,12 @@ namespace Mesen.Debugger.ViewModels
 			addTag(cfg.ShowMemoryValues, " [MemoryValue,h]", 6);
 			format += "[Align," + alignValue.ToString() + "] ";
 
-			switch(cpuType) {
-				case CpuType.Snes:
-				case CpuType.Sa1:
-					addTag(cfg.ShowRegisters, "A:[A,4h] X:[X,4h] Y:[Y,4h] S:[SP,4h] D:[D,4h] DB:[DB,2h] ");
-					addTag(cfg.ShowStatusFlags, cfg.StatusFormat switch {
-						StatusFlagFormat.Hexadecimal => "P:[P,h] ",
-						StatusFlagFormat.CompactText => "P:[P] ",
-						StatusFlagFormat.Text or _ => "P:[P,8] "
-					});
-					break;
-
-				case CpuType.Spc:
-				case CpuType.Nes:
-				case CpuType.Pce:
-					addTag(cfg.ShowRegisters, "A:[A,2h] X:[X,2h] Y:[Y,2h] S:[SP,2h] ");
-					addTag(cfg.ShowStatusFlags, cfg.StatusFormat switch {
-						StatusFlagFormat.Hexadecimal => "P:[P,h] ",
-						StatusFlagFormat.CompactText => "P:[P] ",
-						StatusFlagFormat.Text or _ => "P:[P,8] "
-					});
-					break;
-
-				case CpuType.Gsu:
-					addTag(cfg.ShowRegisters, "SRC:[SRC,2h] DST:[DST,2h] R0:[R0,4h] R1:[R1,4h] R2:[R2,4h] R3:[R3,4h] R4:[R4,4h] R5:[R5,4h] R6:[R6,4h] R7:[R7,4h] R8:[R8,4h] R9:[R9,4h] R10:[R10,4h] R11:[R11,4h] R12:[R12,4h] R13:[R13,4h] R14:[R14,4h] R15:[R15,4h] ");
-					addTag(cfg.ShowStatusFlags, cfg.StatusFormat switch {
-						StatusFlagFormat.Hexadecimal => "SFR:[SFR,h] ",
-						StatusFlagFormat.CompactText => "SFR:[SFR] ",
-						StatusFlagFormat.Text or _ => "SFR:[SFR,16] "
-					});
-					break;
-
-				case CpuType.Cx4:
-					addTag(cfg.ShowRegisters, "A:[A,6h] MAR:[MAR,6h] MDR:[MDR,6h] DPR:[DPR,6h] ML:[ML,6h] MH:[MH,6h] P:[P,4h] PB:[PB,4h] R0:[R0,6h] R1:[R1,6h] R2:[R2,6h] R3:[R3,6h] R4:[R4,6h] R5:[R5,6h] R6:[R6,6h] R7:[R7,6h] R8:[R8,6h] R9:[R9,6h] R10:[R10,6h] R11:[R11,6h] R12:[R12,6h] R13:[R13,6h] R14:[R14,6h] R15:[R15,6h] ");
-					addTag(cfg.ShowStatusFlags, "PS:[PS] ");
-					break;
-
-				case CpuType.NecDsp:
-					addTag(cfg.ShowRegisters, "A:[A,4h] ");
-					addTag(cfg.ShowStatusFlags, "[FlagsA] ");
-					addTag(cfg.ShowRegisters, "B:[B,4h] ");
-					addTag(cfg.ShowStatusFlags, "[FlagsB] ");
-					addTag(cfg.ShowRegisters, "K:[K,4h] L:[L,4h] M:[M,4h] N:[N,4h] RP:[RP,4h] DP:[DP,4h] DR:[DR,4h] SR:[SR,4h] TR:[TR,4h] TRB:[TRB,4h] ");
-					break;
-
-				case CpuType.Gameboy:
-					addTag(cfg.ShowRegisters, "A:[A,2h] B:[B,2h] C:[C,2h] D:[D,2h] E:[E,2h] ");
-					addTag(cfg.ShowStatusFlags, cfg.StatusFormat switch {
-						StatusFlagFormat.Hexadecimal => "F:[PS,h] ",
-						StatusFlagFormat.CompactText => "F:[PS] ",
-						StatusFlagFormat.Text or _ => "F:[PS,4] "
-					});
-					addTag(cfg.ShowRegisters, "HL:[H,2h][L,2h] S:[SP,4h] ");
-					break;
-
-				case CpuType.Sms:
-					addTag(cfg.ShowRegisters, "A:[A,2h] B:[B,2h] C:[C,2h] D:[D,2h] E:[E,2h] ");
-					addTag(cfg.ShowStatusFlags, cfg.StatusFormat switch {
-						StatusFlagFormat.Hexadecimal => "F:[PS,h] ",
-						StatusFlagFormat.CompactText => "F:[PS] ",
-						StatusFlagFormat.Text or _ => "F:[PS,8] "
-					});
-					addTag(cfg.ShowRegisters, "HL:[H,2h][L,2h] IX:[IX,4h] IY:[IY,4h] S:[SP,4h] ");
-					break;
-
-				case CpuType.St018:
-				case CpuType.Gba:
-					addTag(cfg.ShowRegisters, "R0:[R0,8h] R1:[R1,8h] R2:[R2,8h] R3:[R3,8h] R4:[R4,8h] R5:[R5,8h] R6:[R6,8h] R7:[R7,8h] R8:[R8,8h] R9:[R9,8h] R10:[R10,8h] R11:[R11,8h] R12:[R12,8h] R13:[R13,8h] R14:[R14,8h] R15:[R15,8h] ");
-					addTag(cfg.ShowStatusFlags, cfg.StatusFormat switch {
-						StatusFlagFormat.Hexadecimal => "CPSR:[CPSR,8h] ",
-						StatusFlagFormat.CompactText => "CPSR:[CPSR] ",
-						StatusFlagFormat.Text or _ => "CPSR:[CPSR,7] "
-					});
-					addTag(cfg.ShowStatusFlags, "Mode: [Mode,3] ");
-					break;
-
-				case CpuType.Ws:
-					addTag(cfg.ShowRegisters, "AX:[AX,4h] BX:[BX,4h] CX:[CX,4h] DX:[DX,4h] DS:[DS,4h] ES:[ES,4h] SS:[SS,4h] SP:[SP,4h] BP:[BP,4h] SI:[SI,4h] DI:[DI,4h] ");
-					addTag(cfg.ShowStatusFlags, cfg.StatusFormat switch {
-						StatusFlagFormat.Hexadecimal => "F:[F,4h] ",
-						StatusFlagFormat.CompactText => "F:[F] ",
-						StatusFlagFormat.Text or _ => "F:[F,10] "
-					});
-					break;
-			}
+			addTag(cfg.ShowRegisters, "A:[A,2h] X:[X,2h] Y:[Y,2h] S:[SP,2h] ");
+			addTag(cfg.ShowStatusFlags, cfg.StatusFormat switch {
+				StatusFlagFormat.Hexadecimal => "P:[P,h] ",
+				StatusFlagFormat.CompactText => "P:[P] ",
+				StatusFlagFormat.Text or _ => "P:[P,8] "
+			});
 
 			addTag(cfg.ShowFramePosition, "V:[Scanline,3] H:[Cycle,3] ");
 			addTag(cfg.ShowFrameCounter, "Fr:[FrameCount] ");
@@ -646,7 +561,7 @@ namespace Mesen.Debugger.ViewModels
 			addRow("  [Scanline,h] - display scanline in hexadecimal");
 			addRow("  [Scanline,3h] - display scanline in decimal, pad to always be 3 characters wide");
 			addRow(" ");
-			addBoldRow("Common tags (all CPUs)");
+			addBoldRow("Common tags");
 			addRow("  [ByteCode] - byte code for the instruction (1 to 3 bytes)");
 			addRow("  [Disassembly] - disassembly for the current instruction");
 			addRow("  [EffectiveAddress] - effective address used for indirect addressing modes");
@@ -662,22 +577,7 @@ namespace Mesen.Debugger.ViewModels
 
 			addBoldRow("CPU-specific tags (" + ResourceHelper.GetEnumText(CpuType) + ")");
 
-			string[] tokens = CpuType switch {
-				CpuType.Snes or CpuType.Sa1 => new string[] { "A", "X", "Y", "D", "DB", "P", "SP" },
-				CpuType.Spc => new string[] { "A", "X", "Y", "P", "SP" },
-				CpuType.NecDsp => new string[] { "A", "B", "FlagsA", "FlagsB", "K", "L", "M", "N", "RP", "DP", "DR", "SR", "TR", "TRB" },
-				CpuType.Gsu => new string[] { "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R15", "SRC", "DST", "SFR" },
-				CpuType.Cx4 => new string[] { "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R15", "MAR", "MDR", "DPR", "ML", "MH", "PB", "P", "PS", "A" },
-				CpuType.Gameboy => new string[] { "A", "B", "C", "D", "E", "F", "H", "L", "PS", "SP" },
-				CpuType.Nes => new string[] { "A", "X", "Y", "P", "SP" },
-				CpuType.Pce => new string[] { "A", "X", "Y", "P", "SP" },
-				CpuType.Sms => new string[] { "A", "B", "C", "D", "E", "F", "H", "L", "IX", "IY", "A'", "B'", "C'", "D'", "E'", "F'", "H'", "L'", "I", "R", "PS", "SP" },
-				CpuType.Gba or CpuType.St018 => new string[] { "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R15", "CPSR" },
-				CpuType.Ws => new string[] { "AX", "BX", "CX", "DX", "CS", "IP", "SS", "SP", "BP", "DS", "ES", "SI", "DI", "F" },
-				_ => throw new Exception("unsupported cpu type")
-			};
-
-			Array.Sort(tokens);
+			string[] tokens = { "A", "P", "SP", "X", "Y" };
 
 			Grid tokenGrid = new Grid() {
 				ColumnDefinitions = new("40, 40, 40, 40"),
@@ -707,7 +607,6 @@ namespace Mesen.Debugger.ViewModels
 
 	public class TraceLoggerStyleProvider : ILineStyleProvider
 	{
-		private ConsoleType _consoleType = ConsoleType.Snes;
 		private TraceLoggerViewModel _model;
 
 		public TraceLoggerStyleProvider(TraceLoggerViewModel model)
@@ -717,9 +616,6 @@ namespace Mesen.Debugger.ViewModels
 
 		public int AddressSize { get; private set; } = 6;
 		public int ByteCodeStringLength { get; private set; } = 4;
-		private LineProperties GetMainCpuStyle() { return new LineProperties() { AddressColor = null, LineBgColor = null }; }
-		private LineProperties GetSecondaryCpuStyle() { return new LineProperties() { AddressColor = Color.FromRgb(30, 145, 30), LineBgColor = Color.FromRgb(230, 245, 230) }; }
-		private LineProperties GetCoprocessorStyle() { return new LineProperties() { AddressColor = Color.FromRgb(30, 30, 145), LineBgColor = Color.FromRgb(230, 230, 245) }; }
 
 		public List<CodeColor> GetCodeColors(CodeLineData lineData, bool highlightCode, string addressFormat, Color? textColor, bool showMemoryValues)
 		{
@@ -728,12 +624,7 @@ namespace Mesen.Debugger.ViewModels
 
 		public LineProperties GetLineStyle(CodeLineData lineData, int lineIndex)
 		{
-			LineProperties props = lineData.CpuType switch {
-				CpuType.Spc => GetSecondaryCpuStyle(),
-				CpuType.NecDsp or CpuType.Sa1 or CpuType.Gsu or CpuType.Cx4 => GetCoprocessorStyle(),
-				CpuType.Gameboy => _consoleType == ConsoleType.Snes ? GetCoprocessorStyle() : GetMainCpuStyle(),
-				_ => GetMainCpuStyle(),
-			};
+			LineProperties props = new();
 
 			if(_model != null && lineData.HasAddress) {
 				int lineNumber = _model.ScrollPosition + lineIndex;
@@ -746,7 +637,6 @@ namespace Mesen.Debugger.ViewModels
 
 		internal void SetConsoleType(ConsoleType consoleType)
 		{
-			_consoleType = consoleType;
 			AddressSize = consoleType.GetMainCpuType().GetAddressSize();
 			ByteCodeStringLength = consoleType.GetMainCpuType().GetByteCodeStringLength();
 		}

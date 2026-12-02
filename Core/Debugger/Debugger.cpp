@@ -20,31 +20,8 @@
 #include "Debugger/TraceLogFileSaver.h"
 #include "Debugger/CdlManager.h"
 #include "Debugger/ITraceLogger.h"
-#include "SNES/SnesCpuTypes.h"
-#include "SNES/SpcTypes.h"
-#include "SNES/Coprocessors/SA1/Sa1Types.h"
-#include "SNES/Coprocessors/GSU/GsuTypes.h"
-#include "SNES/Coprocessors/CX4/Cx4Types.h"
-#include "SNES/Coprocessors/DSP/NecDspTypes.h"
-#include "SNES/Coprocessors/ST018/ArmV3Types.h"
-#include "SNES/Debugger/SnesDebugger.h"
-#include "SNES/Debugger/SpcDebugger.h"
-#include "SNES/Debugger/GsuDebugger.h"
-#include "SNES/Debugger/St018Debugger.h"
-#include "SNES/Debugger/NecDspDebugger.h"
-#include "SNES/Debugger/Cx4Debugger.h"
 #include "NES/Debugger/NesDebugger.h"
 #include "NES/NesTypes.h"
-#include "Gameboy/Debugger/GbDebugger.h"
-#include "Gameboy/GbTypes.h"
-#include "PCE/Debugger/PceDebugger.h"
-#include "PCE/PceTypes.h"
-#include "SMS/Debugger/SmsDebugger.h"
-#include "SMS/SmsTypes.h"
-#include "GBA/Debugger/GbaDebugger.h"
-#include "GBA/GbaTypes.h"
-#include "WS/Debugger/WsDebugger.h"
-#include "WS/WsTypes.h"
 #include "Shared/BaseControlManager.h"
 #include "Shared/EmuSettings.h"
 #include "Shared/NotificationManager.h"
@@ -65,11 +42,7 @@ Debugger::Debugger(Emulator* emu, IConsole* console)
 	_console = console;
 	_settings = _emu->GetSettings();
 
-	_consoleType = _emu->GetConsoleType();
-
-	vector<CpuType> cpuTypes = _emu->GetCpuTypes();
-	_cpuTypes = unordered_set<CpuType>(cpuTypes.begin(), cpuTypes.end());
-	_mainCpuType = cpuTypes[0];
+	_cpuTypes.insert(CpuType::Nes);
 
 	_labelManager.reset(new LabelManager(this));
 	_memoryDumper.reset(new MemoryDumper(this));
@@ -80,33 +53,11 @@ Debugger::Debugger(Emulator* emu, IConsole* console)
 	_traceLogSaver.reset(new TraceLogFileSaver());
 	_cdlManager.reset(new CdlManager(this, _disassembler.get()));
 
-	//Use cpuTypes for iteration (ordered), not _cpuTypes (order is important for coprocessors, etc.)
-	for(CpuType type : cpuTypes) {
-		unique_ptr<IDebugger>& debugger = _debuggers[(int)type].Debugger;
-		switch(type) {
-			case CpuType::Snes: debugger.reset(new SnesDebugger(this, CpuType::Snes)); break;
-			case CpuType::Spc: debugger.reset(new SpcDebugger(this)); break;
-			case CpuType::NecDsp: debugger.reset(new NecDspDebugger(this)); break;
-			case CpuType::Sa1: debugger.reset(new SnesDebugger(this, CpuType::Sa1)); break;
-			case CpuType::Gsu: debugger.reset(new GsuDebugger(this)); break;
-			case CpuType::Cx4: debugger.reset(new Cx4Debugger(this)); break;
-			case CpuType::St018: debugger.reset(new St018Debugger(this)); break;
-			case CpuType::Gameboy: debugger.reset(new GbDebugger(this)); break;
-			case CpuType::Nes: debugger.reset(new NesDebugger(this)); break;
-			case CpuType::Pce: debugger.reset(new PceDebugger(this)); break;
-			case CpuType::Sms: debugger.reset(new SmsDebugger(this)); break;
-			case CpuType::Gba: debugger.reset(new GbaDebugger(this)); break;
-			case CpuType::Ws: debugger.reset(new WsDebugger(this)); break;
-			default: throw std::runtime_error("Unsupported CPU type");
-		}
-
-		_debuggers[(int)type].Evaluator.reset(new ExpressionEvaluator(this, _debuggers[(int)type].Debugger.get(), type));
-	}
-
-	for(CpuType type : _cpuTypes) {
-		_debuggers[(int)type].Debugger->Init();
-		_debuggers[(int)type].Debugger->ProcessConfigChange();
-	}
+	CpuInfo& cpu = _debuggers[(int)CpuType::Nes];
+	cpu.Debugger.reset(new NesDebugger(this));
+	cpu.Evaluator.reset(new ExpressionEvaluator(this, cpu.Debugger.get(), CpuType::Nes));
+	cpu.Debugger->Init();
+	cpu.Debugger->ProcessConfigChange();
 
 	_breakRequestCount = 0;
 	_suspendRequestCount = 0;
@@ -121,10 +72,7 @@ Debugger::Debugger(Emulator* emu, IConsole* console)
 	_executionStopped = false;
 
 #ifdef _DEBUG
-	if(_mainCpuType == CpuType::Snes) {
-		ExpressionEvaluator eval(this, _debuggers[(int)CpuType::Snes].Debugger.get(), CpuType::Snes);
-		eval.RunTests();
-	}
+	cpu.Evaluator->RunTests();
 #endif
 }
 
@@ -165,33 +113,12 @@ DebuggerType* Debugger::GetDebugger()
 
 IDebugger* Debugger::GetCpuDebugger(CpuType cpuType)
 {
-	return _debuggers[(int)cpuType].Debugger.get();
+	return cpuType == CpuType::Nes ? GetMainDebugger() : nullptr;
 }
 
 IDebugger* Debugger::GetMainDebugger()
 {
 	return _debuggers[(int)_mainCpuType].Debugger.get();
-}
-
-template<CpuType type>
-uint64_t Debugger::GetCpuCycleCount()
-{
-	switch(type) {
-		case CpuType::Snes: return GetDebugger<type, SnesDebugger>()->GetCpuCycleCount();
-		case CpuType::Spc: return GetDebugger<type, SpcDebugger>()->GetCpuCycleCount();
-		case CpuType::NecDsp: return GetDebugger<type, NecDspDebugger>()->GetCpuCycleCount();
-		case CpuType::Sa1: return GetDebugger<type, SnesDebugger>()->GetCpuCycleCount();
-		case CpuType::Gsu: return GetDebugger<type, GsuDebugger>()->GetCpuCycleCount();
-		case CpuType::Cx4: return GetDebugger<type, Cx4Debugger>()->GetCpuCycleCount();
-		case CpuType::St018: return GetDebugger<type, St018Debugger>()->GetCpuCycleCount();
-		case CpuType::Gameboy: return GetDebugger<type, GbDebugger>()->GetCpuCycleCount();
-		case CpuType::Nes: return GetDebugger<type, NesDebugger>()->GetCpuCycleCount();
-		case CpuType::Pce: return GetDebugger<type, PceDebugger>()->GetCpuCycleCount();
-		case CpuType::Sms: return GetDebugger<type, SmsDebugger>()->GetCpuCycleCount();
-		case CpuType::Gba: return GetDebugger<type, GbaDebugger>()->GetCpuCycleCount();
-		case CpuType::Ws: return GetDebugger<type, WsDebugger>()->GetCpuCycleCount();
-		default: return 0; break;
-	}
 }
 
 bool Debugger::ProcessStepBack(IDebugger* debugger)
@@ -224,21 +151,7 @@ void Debugger::ProcessInstruction()
 	debugger->IgnoreBreakpoints = false;
 	debugger->AllowChangeProgramCounter = true;
 
-	switch(type) {
-		case CpuType::Snes: GetDebugger<type, SnesDebugger>()->ProcessInstruction(); break;
-		case CpuType::Spc: GetDebugger<type, SpcDebugger>()->ProcessInstruction(); break;
-		case CpuType::NecDsp: GetDebugger<type, NecDspDebugger>()->ProcessInstruction(); break;
-		case CpuType::Sa1: GetDebugger<type, SnesDebugger>()->ProcessInstruction(); break;
-		case CpuType::Gsu: GetDebugger<type, GsuDebugger>()->ProcessInstruction(); break;
-		case CpuType::Cx4: GetDebugger<type, Cx4Debugger>()->ProcessInstruction(); break;
-		case CpuType::St018: GetDebugger<type, St018Debugger>()->ProcessInstruction(); break;
-		case CpuType::Gameboy: GetDebugger<type, GbDebugger>()->ProcessInstruction(); break;
-		case CpuType::Nes: GetDebugger<type, NesDebugger>()->ProcessInstruction(); break;
-		case CpuType::Pce: GetDebugger<type, PceDebugger>()->ProcessInstruction(); break;
-		case CpuType::Sms: GetDebugger<type, SmsDebugger>()->ProcessInstruction(); break;
-		case CpuType::Gba: GetDebugger<type, GbaDebugger>()->ProcessInstruction(); break;
-		case CpuType::Ws: GetDebugger<type, WsDebugger>()->ProcessInstruction(); break;
-	}
+	GetDebugger<type, NesDebugger>()->ProcessInstruction();
 
 	debugger->AllowChangeProgramCounter = false;
 
@@ -258,25 +171,7 @@ void Debugger::ProcessMemoryRead(uint32_t addr, T& value, MemoryOperationType op
 		return;
 	}
 
-	switch(type) {
-		case CpuType::Snes: GetDebugger<CpuType::Snes, SnesDebugger>()->ProcessRead(addr, value, opType); break;
-		case CpuType::Spc: GetDebugger<CpuType::Spc, SpcDebugger>()->ProcessRead<flags>(addr, value, opType); break;
-		case CpuType::NecDsp: GetDebugger<CpuType::NecDsp, NecDspDebugger>()->ProcessRead(addr, value, opType); break;
-		case CpuType::Sa1: GetDebugger<CpuType::Sa1, SnesDebugger>()->ProcessRead(addr, value, opType); break;
-		case CpuType::Gsu: GetDebugger<CpuType::Gsu, GsuDebugger>()->ProcessRead(addr, value, opType); break;
-		case CpuType::Cx4: GetDebugger<CpuType::Cx4, Cx4Debugger>()->ProcessRead(addr, value, opType); break;
-		case CpuType::St018: GetDebugger<CpuType::St018, St018Debugger>()->ProcessRead<accessWidth>(addr, value, opType); break;
-		case CpuType::Gameboy: GetDebugger<CpuType::Gameboy, GbDebugger>()->ProcessRead(addr, value, opType); break;
-		case CpuType::Nes: GetDebugger<CpuType::Nes, NesDebugger>()->ProcessRead(addr, value, opType); break;
-		case CpuType::Pce: GetDebugger<CpuType::Pce, PceDebugger>()->ProcessRead(addr, value, opType); break;
-		case CpuType::Sms: GetDebugger<CpuType::Sms, SmsDebugger>()->ProcessRead(addr, value, opType); break;
-		case CpuType::Gba: GetDebugger<CpuType::Gba, GbaDebugger>()->ProcessRead<accessWidth>(addr, value, opType); break;
-		case CpuType::Ws:
-			if constexpr(accessWidth <= 2) {
-				GetDebugger<CpuType::Ws, WsDebugger>()->ProcessRead<accessWidth>(addr, value, opType);
-			}
-			break;
-	}
+	GetDebugger<CpuType::Nes, NesDebugger>()->ProcessRead(addr, value, opType);
 
 	if(_scriptManager->HasCpuMemoryCallbacks()) {
 		ProcessScripts<type>(addr, value, opType);
@@ -291,25 +186,7 @@ bool Debugger::ProcessMemoryWrite(uint32_t addr, T& value, MemoryOperationType o
 		return !_debuggers[(int)type].Debugger->GetFrozenAddressManager().IsFrozenAddress(addr);
 	}
 
-	switch(type) {
-		case CpuType::Snes: GetDebugger<CpuType::Snes, SnesDebugger>()->ProcessWrite(addr, value, opType); break;
-		case CpuType::Spc: GetDebugger<CpuType::Spc, SpcDebugger>()->ProcessWrite<flags>(addr, value, opType); break;
-		case CpuType::NecDsp: GetDebugger<CpuType::NecDsp, NecDspDebugger>()->ProcessWrite(addr, value, opType); break;
-		case CpuType::Sa1: GetDebugger<CpuType::Sa1, SnesDebugger>()->ProcessWrite(addr, value, opType); break;
-		case CpuType::Gsu: GetDebugger<CpuType::Gsu, GsuDebugger>()->ProcessWrite(addr, value, opType); break;
-		case CpuType::Cx4: GetDebugger<CpuType::Cx4, Cx4Debugger>()->ProcessWrite(addr, value, opType); break;
-		case CpuType::St018: GetDebugger<CpuType::St018, St018Debugger>()->ProcessWrite<accessWidth>(addr, value, opType); break;
-		case CpuType::Gameboy: GetDebugger<CpuType::Gameboy, GbDebugger>()->ProcessWrite(addr, value, opType); break;
-		case CpuType::Nes: GetDebugger<CpuType::Nes, NesDebugger>()->ProcessWrite(addr, value, opType); break;
-		case CpuType::Pce: GetDebugger<CpuType::Pce, PceDebugger>()->ProcessWrite(addr, value, opType); break;
-		case CpuType::Sms: GetDebugger<CpuType::Sms, SmsDebugger>()->ProcessWrite(addr, value, opType); break;
-		case CpuType::Gba: GetDebugger<CpuType::Gba, GbaDebugger>()->ProcessWrite<accessWidth>(addr, value, opType); break;
-		case CpuType::Ws:
-			if constexpr(accessWidth <= 2) {
-				GetDebugger<CpuType::Ws, WsDebugger>()->ProcessWrite<accessWidth>(addr, value, opType);
-			}
-			break;
-	}
+	GetDebugger<CpuType::Nes, NesDebugger>()->ProcessWrite(addr, value, opType);
 
 	if(_scriptManager->HasCpuMemoryCallbacks()) {
 		ProcessScripts<type>(addr, value, opType);
@@ -338,62 +215,11 @@ void Debugger::ProcessMemoryAccess(uint32_t addr, T& value)
 		_memoryAccessCounter->ProcessMemoryRead<accessWidth>(addressInfo, _emu->GetMasterClock());
 	}
 
-	switch(cpuType) {
-		default: break;
-		case CpuType::Sms: GetDebugger<CpuType::Sms, SmsDebugger>()->ProcessMemoryAccess<opType>(addr, value, memType); break;
-		case CpuType::Ws: GetDebugger<CpuType::Ws, WsDebugger>()->ProcessMemoryAccess<opType, T>(addr, value, memType); break;
-	}
-
 	if(_scriptManager->HasCpuMemoryCallbacks()) {
 		ProcessScripts<cpuType>(addr, value, memType, opType);
 	}
 
 	ProcessBreakConditions<accessWidth>(cpuType, *debugger->GetStepRequest(), debugger->GetBreakpointManager(), operation, addressInfo);
-}
-
-template<CpuType type>
-void Debugger::ProcessIdleCycle()
-{
-	if(_debuggers[(int)type].Debugger->IsStepBack()) {
-		SleepOnBreakRequest<type>();
-		return;
-	}
-
-	_debuggers[(int)type].Debugger->InstructionProgress.LastMemOperation.Type = MemoryOperationType::Idle;
-
-	switch(type) {
-		case CpuType::Snes: GetDebugger<type, SnesDebugger>()->ProcessIdleCycle(); break;
-		case CpuType::Sa1: GetDebugger<type, SnesDebugger>()->ProcessIdleCycle(); break;
-		case CpuType::Pce: GetDebugger<type, PceDebugger>()->ProcessIdleCycle(); break;
-	}
-}
-
-template<CpuType type>
-void Debugger::ProcessHaltedCpu()
-{
-	IDebugger* dbg = _debuggers[(int)type].Debugger.get();
-	if(dbg->IsStepBack() && ProcessStepBack(dbg)) {
-		dbg->AllowChangeProgramCounter = true; //set to true temporarily to allow debugger to pause on break requests when rewinding/step back is active
-		SleepOnBreakRequest<type>();
-		dbg->AllowChangeProgramCounter = false;
-		return;
-	}
-
-	//Set AllowChangeProgramCounter to allow SleepUntilResume to break properly
-	dbg->AllowChangeProgramCounter = true;
-	dbg->InstructionProgress.CurrentCycle = 0;
-
-	//Process cpu step requests as if each call to ProcessHaltedCpu is an instruction
-	StepRequest* req = dbg->GetStepRequest();
-	req->ProcessCpuExec();
-	if((int)req->BreakNeeded) {
-		SleepUntilResume(type, req->GetBreakSource());
-	} else {
-		//Also check if a debugger break request is pending
-		SleepOnBreakRequest<type>();
-	}
-
-	dbg->AllowChangeProgramCounter = false;
 }
 
 template<CpuType type>
@@ -411,14 +237,7 @@ void Debugger::ProcessPpuRead(uint16_t addr, T& value, MemoryType memoryType, Me
 		return;
 	}
 
-	switch(type) {
-		case CpuType::Snes: GetDebugger<type, SnesDebugger>()->ProcessPpuRead(addr, value, memoryType); break;
-		case CpuType::Gameboy: GetDebugger<type, GbDebugger>()->ProcessPpuRead(addr, value, memoryType); break;
-		case CpuType::Nes: GetDebugger<type, NesDebugger>()->ProcessPpuRead(addr, value, memoryType, opType); break;
-		case CpuType::Pce: GetDebugger<type, PceDebugger>()->ProcessPpuRead(addr, value, memoryType); break;
-		case CpuType::Sms: GetDebugger<type, SmsDebugger>()->ProcessPpuRead(addr, value, memoryType); break;
-		default: throw std::runtime_error("Invalid cpu type");
-	}
+	GetDebugger<type, NesDebugger>()->ProcessPpuRead(addr, value, memoryType, opType);
 
 	if(_scriptManager->HasPpuMemoryCallbacks()) {
 		ProcessScripts<type>(addr, value, memoryType, opType);
@@ -432,14 +251,7 @@ void Debugger::ProcessPpuWrite(uint16_t addr, T& value, MemoryType memoryType)
 		return;
 	}
 
-	switch(type) {
-		case CpuType::Snes: GetDebugger<type, SnesDebugger>()->ProcessPpuWrite(addr, value, memoryType); break;
-		case CpuType::Gameboy: GetDebugger<type, GbDebugger>()->ProcessPpuWrite(addr, value, memoryType); break;
-		case CpuType::Nes: GetDebugger<type, NesDebugger>()->ProcessPpuWrite(addr, value, memoryType); break;
-		case CpuType::Pce: GetDebugger<type, PceDebugger>()->ProcessPpuWrite(addr, value, memoryType); break;
-		case CpuType::Sms: GetDebugger<type, SmsDebugger>()->ProcessPpuWrite(addr, value, memoryType); break;
-		default: throw std::runtime_error("Invalid cpu type");
-	}
+	GetDebugger<type, NesDebugger>()->ProcessPpuWrite(addr, value, memoryType);
 
 	if(_scriptManager->HasPpuMemoryCallbacks()) {
 		ProcessScripts<type>(addr, value, memoryType, MemoryOperationType::Write);
@@ -453,16 +265,7 @@ void Debugger::ProcessPpuCycle()
 		return;
 	}
 
-	switch(type) {
-		case CpuType::Snes: GetDebugger<type, SnesDebugger>()->ProcessPpuCycle(); break;
-		case CpuType::Gameboy: GetDebugger<type, GbDebugger>()->ProcessPpuCycle(); break;
-		case CpuType::Nes: GetDebugger<type, NesDebugger>()->ProcessPpuCycle(); break;
-		case CpuType::Pce: GetDebugger<type, PceDebugger>()->ProcessPpuCycle(); break;
-		case CpuType::Sms: GetDebugger<type, SmsDebugger>()->ProcessPpuCycle(); break;
-		case CpuType::Gba: GetDebugger<type, GbaDebugger>()->ProcessPpuCycle(); break;
-		case CpuType::Ws: GetDebugger<type, WsDebugger>()->ProcessPpuCycle(); break;
-		default: throw std::runtime_error("Invalid cpu type");
-	}
+	GetDebugger<type, NesDebugger>()->ProcessPpuCycle();
 }
 
 void Debugger::SleepUntilResume(CpuType sourceCpu, BreakSource source, MemoryOperationInfo* operation, int breakpointId)
@@ -674,12 +477,20 @@ void Debugger::ProcessConfigChange()
 
 void Debugger::GetTokenList(CpuType cpuType, char* tokenList)
 {
+	if(cpuType != CpuType::Nes) {
+		tokenList[0] = 0;
+		return;
+	}
 	ExpressionEvaluator expEval(this, nullptr, cpuType);
 	expEval.GetTokenList(tokenList);
 }
 
 int64_t Debugger::EvaluateExpression(string expression, CpuType cpuType, EvalResultType& resultType, bool useCache)
 {
+	if(cpuType != CpuType::Nes) {
+		resultType = EvalResultType::Invalid;
+		return 0;
+	}
 	MemoryOperationInfo operationInfo { 0, 0, MemoryOperationType::Read, MemoryType::None };
 	AddressInfo addressInfo = { 0, MemoryType::None };
 	if(useCache && _debuggers[(int)cpuType].Evaluator) {
@@ -715,22 +526,14 @@ void Debugger::ClearPendingBreakExceptions()
 
 void Debugger::PauseOnNextFrame()
 {
-	//Use BreakSource::PpuStep to prevent "Run single frame" from triggering the "bring to front on pause" feature
-	switch(_mainCpuType) {
-		case CpuType::Snes: Step(CpuType::Snes, 240, StepType::SpecificScanline, BreakSource::PpuStep); break;
-		case CpuType::Gameboy: Step(CpuType::Gameboy, 144, StepType::SpecificScanline, BreakSource::PpuStep); break;
-		case CpuType::Nes: Step(CpuType::Nes, 241, StepType::SpecificScanline, BreakSource::PpuStep); break;
-		case CpuType::Pce: Step(CpuType::Pce, 243, StepType::SpecificScanline, BreakSource::PpuStep); break;
-		case CpuType::Sms: Step(CpuType::Sms, 240, StepType::SpecificScanline, BreakSource::PpuStep); break;
-		case CpuType::Gba: Step(CpuType::Gba, 160, StepType::SpecificScanline, BreakSource::PpuStep); break;
-		case CpuType::Ws: Step(CpuType::Ws, 145, StepType::SpecificScanline, BreakSource::PpuStep); break;
-	}
+	// Break on vblank so the single-frame command advances to the next frame.
+	Step(CpuType::Nes, 241, StepType::SpecificScanline, BreakSource::PpuStep);
 }
 
 void Debugger::Step(CpuType cpuType, int32_t stepCount, StepType type, BreakSource source)
 {
 	DebugBreakHelper helper(this);
-	IDebugger* debugger = _debuggers[(int)cpuType].Debugger.get();
+	IDebugger* debugger = GetCpuDebugger(cpuType);
 
 	if(debugger) {
 		if(type != StepType::StepBack) {
@@ -799,32 +602,13 @@ void Debugger::SuspendDebugger(bool release)
 
 bool Debugger::IsDebugWindowOpened(CpuType cpuType)
 {
-	switch(cpuType) {
-		case CpuType::Snes: return _settings->CheckDebuggerFlag(DebuggerFlags::SnesDebuggerEnabled);
-		case CpuType::Spc: return _settings->CheckDebuggerFlag(DebuggerFlags::SpcDebuggerEnabled);
-		case CpuType::NecDsp: return _settings->CheckDebuggerFlag(DebuggerFlags::NecDspDebuggerEnabled);
-		case CpuType::Sa1: return _settings->CheckDebuggerFlag(DebuggerFlags::Sa1DebuggerEnabled);
-		case CpuType::Gsu: return _settings->CheckDebuggerFlag(DebuggerFlags::GsuDebuggerEnabled);
-		case CpuType::Cx4: return _settings->CheckDebuggerFlag(DebuggerFlags::Cx4DebuggerEnabled);
-		case CpuType::St018: return _settings->CheckDebuggerFlag(DebuggerFlags::St018DebuggerEnabled);
-		case CpuType::Gameboy: return _settings->CheckDebuggerFlag(DebuggerFlags::GbDebuggerEnabled);
-		case CpuType::Nes: return _settings->CheckDebuggerFlag(DebuggerFlags::NesDebuggerEnabled);
-		case CpuType::Pce: return _settings->CheckDebuggerFlag(DebuggerFlags::PceDebuggerEnabled);
-		case CpuType::Sms: return _settings->CheckDebuggerFlag(DebuggerFlags::SmsDebuggerEnabled);
-		case CpuType::Gba: return _settings->CheckDebuggerFlag(DebuggerFlags::GbaDebuggerEnabled);
-		case CpuType::Ws: return _settings->CheckDebuggerFlag(DebuggerFlags::WsDebuggerEnabled);
-	}
-
-	return false;
+	return cpuType == CpuType::Nes && _settings->CheckDebuggerFlag(DebuggerFlags::NesDebuggerEnabled);
 }
 
 bool Debugger::IsBreakOptionEnabled(BreakSource src)
 {
 	DebugConfig& cfg = _settings->GetDebugConfig();
 	switch(src) {
-		case BreakSource::GbDisableLcdOutsideVblank: return cfg.GbBreakOnDisableLcdOutsideVblank;
-		case BreakSource::GbInvalidVramAccess: return cfg.GbBreakOnInvalidVramAccess;
-		case BreakSource::GbInvalidOamAccess: return cfg.GbBreakOnInvalidOamAccess;
 		case BreakSource::NesBreakOnDecayedOamRead: return cfg.NesBreakOnDecayedOamRead;
 		case BreakSource::NesBreakOnPpuScrollGlitch: return cfg.NesBreakOnPpuScrollGlitch;
 		case BreakSource::NesBusConflict: return cfg.NesBreakOnBusConflict;
@@ -833,11 +617,6 @@ bool Debugger::IsBreakOptionEnabled(BreakSource src)
 		case BreakSource::NesInvalidVramAccess: return cfg.NesBreakOnInvalidVramAccess;
 		case BreakSource::NesInvalidOamWrite: return cfg.NesBreakOnInvalidOamWrite;
 		case BreakSource::NesDmaInputRead: return cfg.NesBreakOnDmaInputRead;
-		case BreakSource::PceBreakOnInvalidVramAddress: return cfg.PceBreakOnInvalidVramAddress;
-		case BreakSource::GbaInvalidOpCode: return cfg.GbaBreakOnInvalidOpCode;
-		case BreakSource::GbaUnalignedMemoryAccess: return cfg.GbaBreakOnUnalignedMemAccess;
-		case BreakSource::SnesInvalidPpuAccess: return cfg.SnesBreakOnInvalidPpuAccess;
-		case BreakSource::SnesReadDuringAutoJoy: return cfg.SnesBreakOnReadDuringAutoJoy;
 	}
 	return true;
 }
@@ -855,51 +634,25 @@ void Debugger::BreakImmediately(CpuType sourceCpu, BreakSource source)
 
 void Debugger::GetCpuState(BaseState& dstState, CpuType cpuType)
 {
-	BaseState& srcState = GetCpuStateRef(cpuType);
-	switch(cpuType) {
-		case CpuType::Snes: memcpy(&dstState, &srcState, sizeof(SnesCpuState)); break;
-		case CpuType::Spc: memcpy(&dstState, &srcState, sizeof(SpcState)); break;
-		case CpuType::NecDsp: memcpy(&dstState, &srcState, sizeof(NecDspState)); break;
-		case CpuType::Sa1: memcpy(&dstState, &srcState, sizeof(SnesCpuState)); break;
-		case CpuType::Gsu: memcpy(&dstState, &srcState, sizeof(GsuState)); break;
-		case CpuType::Cx4: memcpy(&dstState, &srcState, sizeof(Cx4State)); break;
-		case CpuType::St018: memcpy(&dstState, &srcState, sizeof(ArmV3CpuState)); break;
-		case CpuType::Gameboy: memcpy(&dstState, &srcState, sizeof(GbCpuState)); break;
-		case CpuType::Nes: memcpy(&dstState, &srcState, sizeof(NesCpuState)); break;
-		case CpuType::Pce: memcpy(&dstState, &srcState, sizeof(PceCpuState)); break;
-		case CpuType::Sms: memcpy(&dstState, &srcState, sizeof(SmsCpuState)); break;
-		case CpuType::Gba: memcpy(&dstState, &srcState, sizeof(GbaCpuState)); break;
-		case CpuType::Ws: memcpy(&dstState, &srcState, sizeof(WsCpuState)); break;
+	if(cpuType == CpuType::Nes) {
+		BaseState& srcState = GetCpuStateRef(cpuType);
+		memcpy(&dstState, &srcState, sizeof(NesCpuState));
 	}
 }
 
 void Debugger::SetCpuState(BaseState& srcState, CpuType cpuType)
 {
 	DebugBreakHelper helper(this);
-	BaseState& dstState = GetCpuStateRef(cpuType);
-	switch(cpuType) {
-		case CpuType::Snes: memcpy(&dstState, &srcState, sizeof(SnesCpuState)); break;
-		case CpuType::Spc: memcpy(&dstState, &srcState, sizeof(SpcState)); break;
-		case CpuType::NecDsp: memcpy(&dstState, &srcState, sizeof(NecDspState)); break;
-		case CpuType::Sa1: memcpy(&dstState, &srcState, sizeof(SnesCpuState)); break;
-		case CpuType::Gsu: memcpy(&dstState, &srcState, sizeof(GsuState)); break;
-		case CpuType::Cx4: memcpy(&dstState, &srcState, sizeof(Cx4State)); break;
-		case CpuType::St018: memcpy(&dstState, &srcState, sizeof(ArmV3CpuState)); break;
-		case CpuType::Gameboy: memcpy(&dstState, &srcState, sizeof(GbCpuState)); break;
-		case CpuType::Nes: memcpy(&dstState, &srcState, sizeof(NesCpuState)); break;
-		case CpuType::Pce: memcpy(&dstState, &srcState, sizeof(PceCpuState)); break;
-		case CpuType::Sms: memcpy(&dstState, &srcState, sizeof(SmsCpuState)); break;
-		case CpuType::Gba: memcpy(&dstState, &srcState, sizeof(GbaCpuState)); break;
-		case CpuType::Ws: memcpy(&dstState, &srcState, sizeof(WsCpuState)); break;
+	if(cpuType == CpuType::Nes) {
+		BaseState& dstState = GetCpuStateRef(cpuType);
+		memcpy(&dstState, &srcState, sizeof(NesCpuState));
 	}
 }
 
 ISerializable* Debugger::GetSerializableCpu(CpuType cpuType)
 {
-	if(_debuggers[(int)cpuType].Debugger) {
-		return _debuggers[(int)cpuType].Debugger->GetSerializableCpu();
-	}
-	return nullptr;
+	IDebugger* debugger = GetCpuDebugger(cpuType);
+	return debugger ? debugger->GetSerializableCpu() : nullptr;
 }
 
 BaseState& Debugger::GetCpuStateRef(CpuType cpuType)
@@ -909,141 +662,73 @@ BaseState& Debugger::GetCpuStateRef(CpuType cpuType)
 
 void Debugger::GetPpuState(BaseState& state, CpuType cpuType)
 {
-	switch(cpuType) {
-		case CpuType::Snes:
-		case CpuType::Spc:
-		case CpuType::NecDsp:
-		case CpuType::Sa1:
-		case CpuType::Gsu:
-		case CpuType::Cx4:
-		case CpuType::St018: {
-			GetDebugger<CpuType::Snes, SnesDebugger>()->GetPpuState(state);
-			break;
-		}
-
-		case CpuType::Gameboy: {
-			GetDebugger<CpuType::Gameboy, GbDebugger>()->GetPpuState(state);
-			break;
-		}
-
-		case CpuType::Nes: {
-			GetDebugger<CpuType::Nes, NesDebugger>()->GetPpuState(state);
-			break;
-		}
-
-		case CpuType::Pce: {
-			GetDebugger<CpuType::Pce, PceDebugger>()->GetPpuState(state);
-			break;
-		}
-
-		case CpuType::Sms: {
-			GetDebugger<CpuType::Sms, SmsDebugger>()->GetPpuState(state);
-			break;
-		}
-
-		case CpuType::Gba: {
-			GetDebugger<CpuType::Gba, GbaDebugger>()->GetPpuState(state);
-			break;
-		}
-
-		case CpuType::Ws: {
-			GetDebugger<CpuType::Ws, WsDebugger>()->GetPpuState(state);
-			break;
-		}
+	if(cpuType == CpuType::Nes) {
+		GetDebugger<CpuType::Nes, NesDebugger>()->GetPpuState(state);
 	}
 }
 
 void Debugger::SetPpuState(BaseState& state, CpuType cpuType)
 {
 	DebugBreakHelper helper(this);
-	switch(cpuType) {
-		case CpuType::Snes:
-		case CpuType::Spc:
-		case CpuType::NecDsp:
-		case CpuType::Sa1:
-		case CpuType::Gsu:
-		case CpuType::Cx4:
-		case CpuType::St018: {
-			GetDebugger<CpuType::Snes, SnesDebugger>()->SetPpuState(state);
-			break;
-		}
-
-		case CpuType::Gameboy: {
-			GetDebugger<CpuType::Gameboy, GbDebugger>()->SetPpuState(state);
-			break;
-		}
-
-		case CpuType::Nes: {
-			GetDebugger<CpuType::Nes, NesDebugger>()->SetPpuState(state);
-			break;
-		}
-
-		case CpuType::Pce: {
-			GetDebugger<CpuType::Pce, PceDebugger>()->SetPpuState(state);
-			break;
-		}
-
-		case CpuType::Sms: {
-			GetDebugger<CpuType::Sms, SmsDebugger>()->SetPpuState(state);
-			break;
-		}
-
-		case CpuType::Gba: {
-			GetDebugger<CpuType::Gba, GbaDebugger>()->SetPpuState(state);
-			break;
-		}
-
-		case CpuType::Ws: {
-			GetDebugger<CpuType::Ws, WsDebugger>()->SetPpuState(state);
-			break;
-		}
+	if(cpuType == CpuType::Nes) {
+		GetDebugger<CpuType::Nes, NesDebugger>()->SetPpuState(state);
 	}
 }
 
 void Debugger::GetConsoleState(BaseState& state, ConsoleType consoleType)
 {
-	_console->GetConsoleState(state, consoleType);
+	if(consoleType == ConsoleType::Nes) {
+		_console->GetConsoleState(state, consoleType);
+	}
 }
 
 DebuggerFeatures Debugger::GetDebuggerFeatures(CpuType cpuType)
 {
-	if(_debuggers[(int)cpuType].Debugger) {
-		return _debuggers[(int)cpuType].Debugger->GetSupportedFeatures();
-	}
-	return {};
+	IDebugger* debugger = GetCpuDebugger(cpuType);
+	return debugger ? debugger->GetSupportedFeatures() : DebuggerFeatures {};
 }
 
 void Debugger::SetProgramCounter(CpuType cpuType, uint32_t addr)
 {
-	if(_debuggers[(int)cpuType].Debugger->AllowChangeProgramCounter) {
-		_debuggers[(int)cpuType].Debugger->SetProgramCounter(addr);
+	IDebugger* debugger = GetCpuDebugger(cpuType);
+	if(debugger && debugger->AllowChangeProgramCounter) {
+		debugger->SetProgramCounter(addr);
 	}
 }
 
 uint32_t Debugger::GetProgramCounter(CpuType cpuType, bool getInstPc)
 {
-	return _debuggers[(int)cpuType].Debugger->GetProgramCounter(getInstPc);
+	IDebugger* debugger = GetCpuDebugger(cpuType);
+	return debugger ? debugger->GetProgramCounter(getInstPc) : 0;
 }
 
 uint8_t Debugger::GetCpuFlags(CpuType cpuType, uint32_t addr)
 {
-	return _debuggers[(int)cpuType].Debugger->GetCpuFlags(addr);
+	IDebugger* debugger = GetCpuDebugger(cpuType);
+	return debugger ? debugger->GetCpuFlags(addr) : 0;
 }
 
 CpuInstructionProgress Debugger::GetInstructionProgress(CpuType cpuType)
 {
-	CpuInstructionProgress progress = _debuggers[(int)cpuType].Debugger->InstructionProgress;
-	progress.CurrentCycle = _debuggers[(int)cpuType].Debugger->GetCpuCycleCount();
+	IDebugger* debugger = GetCpuDebugger(cpuType);
+	if(!debugger) {
+		return {};
+	}
+	CpuInstructionProgress progress = debugger->InstructionProgress;
+	progress.CurrentCycle = debugger->GetCpuCycleCount();
 	return progress;
 }
 
 AddressInfo Debugger::GetAbsoluteAddress(AddressInfo relAddress)
 {
-	return _console->GetAbsoluteAddress(relAddress);
+	return DebugUtilities::IsRelativeMemory(relAddress.Type) ? _console->GetAbsoluteAddress(relAddress) : AddressInfo { -1, MemoryType::None };
 }
 
 AddressInfo Debugger::GetRelativeAddress(AddressInfo absAddress, CpuType cpuType)
 {
+	if(cpuType != CpuType::Nes || !DebugUtilities::IsNesMemory(absAddress.Type)) {
+		return { -1, MemoryType::None };
+	}
 	return _console->GetRelativeAddress(absAddress, cpuType);
 }
 
@@ -1098,40 +783,19 @@ string Debugger::GetLog()
 
 bool Debugger::SaveRomToDisk(string filename, bool saveAsIps, CdlStripOption stripOption)
 {
-	switch(_mainCpuType) {
-		case CpuType::Snes:
-			if(_debuggers[(int)CpuType::Gameboy].Debugger) {
-				//SGB
-				return GetDebugger<CpuType::Gameboy, GbDebugger>()->SaveRomToDisk(filename, saveAsIps, stripOption);
-			} else {
-				return GetDebugger<CpuType::Snes, SnesDebugger>()->SaveRomToDisk(filename, saveAsIps, stripOption);
-			}
-
-		case CpuType::Gameboy: return GetDebugger<CpuType::Gameboy, GbDebugger>()->SaveRomToDisk(filename, saveAsIps, stripOption);
-		case CpuType::Nes: return GetDebugger<CpuType::Nes, NesDebugger>()->SaveRomToDisk(filename, saveAsIps, stripOption);
-		case CpuType::Pce: return GetDebugger<CpuType::Pce, PceDebugger>()->SaveRomToDisk(filename, saveAsIps, stripOption);
-		case CpuType::Sms: return GetDebugger<CpuType::Sms, SmsDebugger>()->SaveRomToDisk(filename, saveAsIps, stripOption);
-		case CpuType::Gba: return GetDebugger<CpuType::Gba, GbaDebugger>()->SaveRomToDisk(filename, saveAsIps, stripOption);
-		case CpuType::Ws: return GetDebugger<CpuType::Ws, WsDebugger>()->SaveRomToDisk(filename, saveAsIps, stripOption);
-	}
-
-	return false;
+	return GetDebugger<CpuType::Nes, NesDebugger>()->SaveRomToDisk(filename, saveAsIps, stripOption);
 }
 
 FrozenAddressManager* Debugger::GetFrozenAddressManager(CpuType cpuType)
 {
-	if(_debuggers[(int)cpuType].Debugger) {
-		return &_debuggers[(int)cpuType].Debugger->GetFrozenAddressManager();
-	}
-	return nullptr;
+	IDebugger* debugger = GetCpuDebugger(cpuType);
+	return debugger ? &debugger->GetFrozenAddressManager() : nullptr;
 }
 
 ITraceLogger* Debugger::GetTraceLogger(CpuType cpuType)
 {
-	if(_debuggers[(int)cpuType].Debugger) {
-		return _debuggers[(int)cpuType].Debugger->GetTraceLogger();
-	}
-	return nullptr;
+	IDebugger* debugger = GetCpuDebugger(cpuType);
+	return debugger ? debugger->GetTraceLogger() : nullptr;
 }
 
 void Debugger::ClearExecutionTrace()
@@ -1190,150 +854,44 @@ uint32_t Debugger::GetExecutionTrace(TraceRow output[], uint32_t startOffset, ui
 
 PpuTools* Debugger::GetPpuTools(CpuType cpuType)
 {
-	if(_debuggers[(int)cpuType].Debugger) {
-		return _debuggers[(int)cpuType].Debugger->GetPpuTools();
-	}
-	return nullptr;
+	IDebugger* debugger = GetCpuDebugger(cpuType);
+	return debugger ? debugger->GetPpuTools() : nullptr;
 }
 
 BaseEventManager* Debugger::GetEventManager(CpuType cpuType)
 {
-	if(_debuggers[(int)cpuType].Debugger) {
-		return _debuggers[(int)cpuType].Debugger->GetEventManager();
-	}
-	return nullptr;
+	IDebugger* debugger = GetCpuDebugger(cpuType);
+	return debugger ? debugger->GetEventManager() : nullptr;
 }
 
 CallstackManager* Debugger::GetCallstackManager(CpuType cpuType)
 {
-	if(_debuggers[(int)cpuType].Debugger) {
-		return _debuggers[(int)cpuType].Debugger->GetCallstackManager();
-	}
-	return nullptr;
+	IDebugger* debugger = GetCpuDebugger(cpuType);
+	return debugger ? debugger->GetCallstackManager() : nullptr;
 }
 
 IAssembler* Debugger::GetAssembler(CpuType cpuType)
 {
-	if(_debuggers[(int)cpuType].Debugger) {
-		return _debuggers[(int)cpuType].Debugger->GetAssembler();
-	}
-	return nullptr;
+	IDebugger* debugger = GetCpuDebugger(cpuType);
+	return debugger ? debugger->GetAssembler() : nullptr;
 }
 
-template void Debugger::ProcessInstruction<CpuType::Snes>();
-template void Debugger::ProcessInstruction<CpuType::Sa1>();
-template void Debugger::ProcessInstruction<CpuType::Spc>();
-template void Debugger::ProcessInstruction<CpuType::Gsu>();
-template void Debugger::ProcessInstruction<CpuType::NecDsp>();
-template void Debugger::ProcessInstruction<CpuType::Cx4>();
-template void Debugger::ProcessInstruction<CpuType::St018>();
-template void Debugger::ProcessInstruction<CpuType::Gameboy>();
 template void Debugger::ProcessInstruction<CpuType::Nes>();
-template void Debugger::ProcessInstruction<CpuType::Pce>();
-template void Debugger::ProcessInstruction<CpuType::Sms>();
-template void Debugger::ProcessInstruction<CpuType::Gba>();
-template void Debugger::ProcessInstruction<CpuType::Ws>();
 
-template void Debugger::ProcessMemoryRead<CpuType::Snes>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::Sa1>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::Spc>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::Spc, 1, MemoryAccessFlags::DspAccess>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::Gsu>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::NecDsp>(uint32_t addr, uint32_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::NecDsp>(uint32_t addr, uint16_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::Cx4>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::St018, 1>(uint32_t addr, uint32_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::St018, 4>(uint32_t addr, uint32_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::Gameboy>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
 template void Debugger::ProcessMemoryRead<CpuType::Nes>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::Pce>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::Sms>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::Gba, 1>(uint32_t addr, uint32_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::Gba, 2>(uint32_t addr, uint32_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::Gba, 4>(uint32_t addr, uint32_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::Ws, 1>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template void Debugger::ProcessMemoryRead<CpuType::Ws, 2>(uint32_t addr, uint16_t& value, MemoryOperationType opType);
 
-template bool Debugger::ProcessMemoryWrite<CpuType::Snes>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::Sa1>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::Spc>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::Spc, 1, MemoryAccessFlags::DspAccess>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::Gsu>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::NecDsp>(uint32_t addr, uint16_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::Cx4>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::St018, 1>(uint32_t addr, uint32_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::St018, 4>(uint32_t addr, uint32_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::Gameboy>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
 template bool Debugger::ProcessMemoryWrite<CpuType::Nes>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::Pce>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::Sms>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::Gba, 1>(uint32_t addr, uint32_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::Gba, 2>(uint32_t addr, uint32_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::Gba, 4>(uint32_t addr, uint32_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::Ws, 1>(uint32_t addr, uint8_t& value, MemoryOperationType opType);
-template bool Debugger::ProcessMemoryWrite<CpuType::Ws, 2>(uint32_t addr, uint16_t& value, MemoryOperationType opType);
 
 template void Debugger::ProcessMemoryAccess<CpuType::Nes, MemoryType::NesMapperRam, MemoryOperationType::Read>(uint32_t addr, uint8_t& value);
 template void Debugger::ProcessMemoryAccess<CpuType::Nes, MemoryType::NesMapperRam, MemoryOperationType::Write>(uint32_t addr, uint8_t& value);
 
-template void Debugger::ProcessMemoryAccess<CpuType::Pce, MemoryType::PceAdpcmRam, MemoryOperationType::Write>(uint32_t addr, uint8_t& value);
-template void Debugger::ProcessMemoryAccess<CpuType::Pce, MemoryType::PceAdpcmRam, MemoryOperationType::Read>(uint32_t addr, uint8_t& value);
-template void Debugger::ProcessMemoryAccess<CpuType::Pce, MemoryType::PceArcadeCardRam, MemoryOperationType::Write>(uint32_t addr, uint8_t& value);
-template void Debugger::ProcessMemoryAccess<CpuType::Pce, MemoryType::PceArcadeCardRam, MemoryOperationType::Read>(uint32_t addr, uint8_t& value);
-template void Debugger::ProcessMemoryAccess<CpuType::Sms, MemoryType::SmsPort, MemoryOperationType::Write>(uint32_t addr, uint8_t& value);
-template void Debugger::ProcessMemoryAccess<CpuType::Sms, MemoryType::SmsPort, MemoryOperationType::Read>(uint32_t addr, uint8_t& value);
-
-template void Debugger::ProcessMemoryAccess<CpuType::Ws, MemoryType::WsPort, MemoryOperationType::Write>(uint32_t addr, uint8_t& value);
-template void Debugger::ProcessMemoryAccess<CpuType::Ws, MemoryType::WsPort, MemoryOperationType::Read>(uint32_t addr, uint8_t& value);
-template void Debugger::ProcessMemoryAccess<CpuType::Ws, MemoryType::WsPort, MemoryOperationType::Write>(uint32_t addr, uint16_t& value);
-template void Debugger::ProcessMemoryAccess<CpuType::Ws, MemoryType::WsPort, MemoryOperationType::Read>(uint32_t addr, uint16_t& value);
-template void Debugger::ProcessMemoryAccess<CpuType::Ws, MemoryType::WsInternalEeprom, MemoryOperationType::Read>(uint32_t addr, uint16_t& value);
-template void Debugger::ProcessMemoryAccess<CpuType::Ws, MemoryType::WsInternalEeprom, MemoryOperationType::Write>(uint32_t addr, uint16_t& value);
-template void Debugger::ProcessMemoryAccess<CpuType::Ws, MemoryType::WsCartEeprom, MemoryOperationType::Read>(uint32_t addr, uint16_t& value);
-template void Debugger::ProcessMemoryAccess<CpuType::Ws, MemoryType::WsCartEeprom, MemoryOperationType::Write>(uint32_t addr, uint16_t& value);
-
-template void Debugger::ProcessIdleCycle<CpuType::Snes>();
-template void Debugger::ProcessIdleCycle<CpuType::Sa1>();
-template void Debugger::ProcessIdleCycle<CpuType::Pce>();
-
-template void Debugger::ProcessHaltedCpu<CpuType::Snes>();
-template void Debugger::ProcessHaltedCpu<CpuType::Spc>();
-template void Debugger::ProcessHaltedCpu<CpuType::Sa1>();
-template void Debugger::ProcessHaltedCpu<CpuType::Gameboy>();
-template void Debugger::ProcessHaltedCpu<CpuType::Sms>();
-template void Debugger::ProcessHaltedCpu<CpuType::Gba>();
-template void Debugger::ProcessHaltedCpu<CpuType::Ws>();
-
-template void Debugger::ProcessInterrupt<CpuType::Snes>(uint32_t originalPc, uint32_t currentPc, bool forNmi);
-template void Debugger::ProcessInterrupt<CpuType::Sa1>(uint32_t originalPc, uint32_t currentPc, bool forNmi);
-template void Debugger::ProcessInterrupt<CpuType::Gameboy>(uint32_t originalPc, uint32_t currentPc, bool forNmi);
 template void Debugger::ProcessInterrupt<CpuType::Nes>(uint32_t originalPc, uint32_t currentPc, bool forNmi);
-template void Debugger::ProcessInterrupt<CpuType::Pce>(uint32_t originalPc, uint32_t currentPc, bool forNmi);
-template void Debugger::ProcessInterrupt<CpuType::Sms>(uint32_t originalPc, uint32_t currentPc, bool forNmi);
-template void Debugger::ProcessInterrupt<CpuType::Gba>(uint32_t originalPc, uint32_t currentPc, bool forNmi);
-template void Debugger::ProcessInterrupt<CpuType::Ws>(uint32_t originalPc, uint32_t currentPc, bool forNmi);
 
-template void Debugger::ProcessPpuRead<CpuType::Snes>(uint16_t addr, uint8_t& value, MemoryType memoryType, MemoryOperationType opType);
-template void Debugger::ProcessPpuRead<CpuType::Gameboy>(uint16_t addr, uint8_t& value, MemoryType memoryType, MemoryOperationType opType);
 template void Debugger::ProcessPpuRead<CpuType::Nes>(uint16_t addr, uint8_t& value, MemoryType memoryType, MemoryOperationType opType);
-template void Debugger::ProcessPpuRead<CpuType::Pce>(uint16_t addr, uint16_t& value, MemoryType memoryType, MemoryOperationType opType);
-template void Debugger::ProcessPpuRead<CpuType::Pce>(uint16_t addr, uint8_t& value, MemoryType memoryType, MemoryOperationType opType);
-template void Debugger::ProcessPpuRead<CpuType::Sms>(uint16_t addr, uint8_t& value, MemoryType memoryType, MemoryOperationType opType);
 
-template void Debugger::ProcessPpuWrite<CpuType::Snes>(uint16_t addr, uint8_t& value, MemoryType memoryType);
-template void Debugger::ProcessPpuWrite<CpuType::Gameboy>(uint16_t addr, uint8_t& value, MemoryType memoryType);
 template void Debugger::ProcessPpuWrite<CpuType::Nes>(uint16_t addr, uint8_t& value, MemoryType memoryType);
-template void Debugger::ProcessPpuWrite<CpuType::Pce>(uint16_t addr, uint16_t& value, MemoryType memoryType);
-template void Debugger::ProcessPpuWrite<CpuType::Pce>(uint16_t addr, uint8_t& value, MemoryType memoryType);
-template void Debugger::ProcessPpuWrite<CpuType::Sms>(uint16_t addr, uint8_t& value, MemoryType memoryType);
 
-template void Debugger::ProcessPpuCycle<CpuType::Snes>();
-template void Debugger::ProcessPpuCycle<CpuType::Gameboy>();
 template void Debugger::ProcessPpuCycle<CpuType::Nes>();
-template void Debugger::ProcessPpuCycle<CpuType::Pce>();
-template void Debugger::ProcessPpuCycle<CpuType::Sms>();
-template void Debugger::ProcessPpuCycle<CpuType::Gba>();
-template void Debugger::ProcessPpuCycle<CpuType::Ws>();
 
 template void Debugger::ProcessBreakConditions<1>(CpuType sourceCpu, StepRequest& step, BreakpointManager* bpManager, MemoryOperationInfo& operation, AddressInfo& addressInfo);
 template void Debugger::ProcessBreakConditions<2>(CpuType sourceCpu, StepRequest& step, BreakpointManager* bpManager, MemoryOperationInfo& operation, AddressInfo& addressInfo);

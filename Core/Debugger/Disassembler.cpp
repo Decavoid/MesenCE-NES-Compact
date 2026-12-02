@@ -9,19 +9,9 @@
 #include "Debugger/CodeDataLogger.h"
 #include "Debugger/DebugBreakHelper.h"
 #include "Debugger/DebugUtilities.h"
-#include "Debugger/IDebugger.h"
-#include "SNES/SnesCpuTypes.h"
-#include "SNES/SpcTypes.h"
-#include "SNES/Coprocessors/GSU/GsuTypes.h"
-#include "SNES/Coprocessors/CX4/Cx4Types.h"
-#include "SNES/Coprocessors/ST018/ArmV3Types.h"
-#include "Gameboy/GbTypes.h"
-#include "GBA/GbaTypes.h"
+#include "Shared/Emulator.h"
+#include "Shared/Interfaces/IConsole.h"
 #include "NES/NesTypes.h"
-#include "PCE/PceTypes.h"
-#include "SMS/SmsTypes.h"
-#include "WS/WsTypes.h"
-#include "WS/Debugger/WsDisUtils.h"
 #include "Shared/EmuSettings.h"
 #include "Utilities/FastString.h"
 #include "Utilities/HexUtilities.h"
@@ -35,7 +25,7 @@ Disassembler::Disassembler(IConsole* console, Debugger* debugger)
 	_settings = debugger->GetEmulator()->GetSettings();
 	_memoryDumper = _debugger->GetMemoryDumper();
 
-	for(int i = (int)MemoryType::SnesPrgRom; i < DebugUtilities::GetMemoryTypeCount(); i++) {
+	for(int i = (int)MemoryType::NesPrgRom; i <= (int)MemoryType::NesChrRom; i++) {
 		InitSource((MemoryType)i);
 	}
 }
@@ -77,7 +67,6 @@ uint32_t Disassembler::BuildCache(AddressInfo& addrInfo, uint8_t cpuFlags, CpuTy
 			break;
 		}
 
-		disInfo.UpdateCpuFlags(cpuFlags);
 		address += disInfo.GetOpSize();
 	} while(address >= 0 && address < (int32_t)src.Cache.size());
 
@@ -86,13 +75,7 @@ uint32_t Disassembler::BuildCache(AddressInfo& addrInfo, uint8_t cpuFlags, CpuTy
 
 void Disassembler::ResetPrgCache()
 {
-	InitSource(MemoryType::SnesPrgRom);
-	InitSource(MemoryType::GbPrgRom);
 	InitSource(MemoryType::NesPrgRom);
-	InitSource(MemoryType::PcePrgRom);
-	InitSource(MemoryType::SmsPrgRom);
-	InitSource(MemoryType::GbaPrgRom);
-	InitSource(MemoryType::WsPrgRom);
 }
 
 void Disassembler::InvalidateCache(AddressInfo addrInfo, CpuType type)
@@ -163,13 +146,6 @@ vector<DisassemblyResult> Disassembler::Disassemble(CpuType cpuType, uint16_t ba
 		}
 	};
 
-	uint8_t cpuFlags[4] = {};
-	for(int i = 0; i < 4; i++) {
-		//Used by GBA to realign ARM code to 4 bytes when disassembly
-		//unidentified sections. (all 4 values are identical for other CPUs)
-		cpuFlags[i] = _debugger->GetMainDebugger()->GetCpuFlags(i);
-	}
-
 	auto pushUnmappedBlock = [&]() {
 		int32_t prevAddress = results.size() > 0 ? results[results.size() - 1].CpuAddress + 1 : bankStart;
 		results.push_back(DisassemblyResult(prevAddress, LineFlags::BlockStart | LineFlags::UnmappedMemory));
@@ -182,7 +158,7 @@ vector<DisassemblyResult> Disassembler::Disassemble(CpuType cpuType, uint16_t ba
 		relAddress.Address = i;
 		addrInfo = _console->GetAbsoluteAddress(relAddress);
 
-		if(addrInfo.Address < 0 || addrInfo.Type == MemoryType::SnesRegister) {
+		if(addrInfo.Address < 0) {
 			pushEndBlock();
 			inUnmappedBlock = true;
 			continue;
@@ -203,7 +179,7 @@ vector<DisassemblyResult> Disassembler::Disassemble(CpuType cpuType, uint16_t ba
 		if(disassemblyInfo.IsInitialized()) {
 			opSize = disassemblyInfo.GetOpSize();
 		} else if((isData && disData) || (!isData && !isCode && disUnident)) {
-			disassemblyInfo.Initialize(i, cpuFlags[addrInfo.Address & 0x03], cpuType, relAddress.Type, _memoryDumper);
+			disassemblyInfo.Initialize(i, 0, cpuType, relAddress.Type, _memoryDumper);
 			opSize = disassemblyInfo.GetOpSize();
 		}
 
@@ -326,24 +302,15 @@ void Disassembler::GetLineData(DisassemblyResult& row, CpuType type, MemoryType 
 
 	switch(row.Address.Type) {
 		default: break;
-		case MemoryType::GbPrgRom:
-		case MemoryType::SnesPrgRom:
 		case MemoryType::NesPrgRom:
-		case MemoryType::PcePrgRom:
 			data.Flags |= (uint8_t)LineFlags::PrgRom;
 			break;
 
-		case MemoryType::GbWorkRam:
-		case MemoryType::SnesWorkRam:
 		case MemoryType::NesWorkRam:
-		case MemoryType::PceWorkRam:
 			data.Flags |= (uint8_t)LineFlags::WorkRam;
 			break;
 
-		case MemoryType::GbCartRam:
-		case MemoryType::SnesSaveRam:
 		case MemoryType::NesSaveRam:
-		case MemoryType::PceSaveRam:
 			data.Flags |= (uint8_t)LineFlags::SaveRam;
 			break;
 	}
@@ -379,233 +346,21 @@ void Disassembler::GetLineData(DisassemblyResult& row, CpuType type, MemoryType 
 			DisassemblerSource& src = GetSource(row.Address.Type);
 			DisassemblyInfo disInfo = src.Cache[row.Address.Address];
 
-			//Always use Sa1 as the cpu type when disassembling Sa1 address space
-			CpuType lineCpuType = type != CpuType::Sa1 && disInfo.IsInitialized() ? disInfo.GetCpuType() : type;
-
-			data.LineCpuType = lineCpuType;
 			CdlManager* cdlManager = _debugger->GetCdlManager();
-			switch(lineCpuType) {
-				case CpuType::Snes:
-				case CpuType::Sa1: {
-					SnesCpuState state = (SnesCpuState&)_debugger->GetCpuStateRef(lineCpuType);
-					state.PC = (uint16_t)row.CpuAddress;
-					state.K = (row.CpuAddress >> 16);
+			NesCpuState state = (NesCpuState&)_debugger->GetCpuStateRef(type);
+			state.PC = (uint16_t)row.CpuAddress;
 
-					CodeDataLogger* cdl = cdlManager->GetCodeDataLogger(row.Address.Type);
-					if(!disInfo.IsInitialized()) {
-						disInfo = DisassemblyInfo(row.Address.Address, state.PS, lineCpuType, row.Address.Type, _memoryDumper);
-					} else {
-						data.Flags |= (!cdl || cdl->IsCode(data.AbsoluteAddress.Address)) ? LineFlags::VerifiedCode : LineFlags::UnexecutedCode;
-					}
+			CodeDataLogger* cdl = cdlManager->GetCodeDataLogger(row.Address.Type);
+			if(!disInfo.IsInitialized()) {
+				disInfo = DisassemblyInfo(row.Address.Address, 0, CpuType::Nes, row.Address.Type, _memoryDumper);
+			} else {
+				data.Flags |= (!cdl || cdl->IsCode(data.AbsoluteAddress.Address)) ? LineFlags::VerifiedCode : LineFlags::UnexecutedCode;
+			}
 
-					data.OpSize = disInfo.GetOpSize();
-					data.EffectiveAddress = disInfo.GetEffectiveAddress(_debugger, &state, lineCpuType);
-					if(showMemoryValues && data.EffectiveAddress.ValueSize >= 0) {
-						data.Value = disInfo.GetMemoryValue(data.EffectiveAddress, _memoryDumper, memType);
-					}
-					break;
-				}
-
-				case CpuType::Spc: {
-					SpcState state = (SpcState&)_debugger->GetCpuStateRef(lineCpuType);
-					state.PC = (uint16_t)row.CpuAddress;
-
-					if(!disInfo.IsInitialized()) {
-						disInfo = DisassemblyInfo(row.Address.Address, 0, CpuType::Spc, row.Address.Type, _memoryDumper);
-					} else {
-						data.Flags |= LineFlags::VerifiedCode;
-					}
-
-					data.OpSize = disInfo.GetOpSize();
-					data.EffectiveAddress = disInfo.GetEffectiveAddress(_debugger, &state, lineCpuType);
-					if(showMemoryValues && data.EffectiveAddress.ValueSize >= 0) {
-						data.Value = disInfo.GetMemoryValue(data.EffectiveAddress, _memoryDumper, memType);
-					}
-					break;
-				}
-
-				case CpuType::Gsu: {
-					GsuState state = (GsuState&)_debugger->GetCpuStateRef(lineCpuType);
-					state.R[15] = (uint16_t)row.CpuAddress;
-					state.ProgramBank = (row.CpuAddress >> 16);
-
-					if(!disInfo.IsInitialized()) {
-						disInfo = DisassemblyInfo(row.Address.Address, 0, CpuType::Gsu, row.Address.Type, _memoryDumper);
-					} else {
-						data.Flags |= LineFlags::VerifiedCode;
-					}
-
-					data.OpSize = disInfo.GetOpSize();
-					data.EffectiveAddress = disInfo.GetEffectiveAddress(_debugger, &state, lineCpuType);
-					if(showMemoryValues && data.EffectiveAddress.ValueSize >= 0) {
-						data.Value = disInfo.GetMemoryValue(data.EffectiveAddress, _memoryDumper, memType);
-					}
-					break;
-				}
-
-				case CpuType::NecDsp:
-					if(!disInfo.IsInitialized()) {
-						disInfo = DisassemblyInfo(row.Address.Address, 0, type, row.Address.Type, _memoryDumper);
-					} else {
-						data.Flags |= LineFlags::VerifiedCode;
-					}
-
-					data.OpSize = disInfo.GetOpSize();
-					break;
-
-				case CpuType::Cx4: {
-					Cx4State state = (Cx4State&)_debugger->GetCpuStateRef(lineCpuType);
-					if(!disInfo.IsInitialized()) {
-						disInfo = DisassemblyInfo(row.Address.Address, 0, type, row.Address.Type, _memoryDumper);
-					} else {
-						data.Flags |= LineFlags::VerifiedCode;
-					}
-
-					data.OpSize = disInfo.GetOpSize();
-					data.EffectiveAddress = disInfo.GetEffectiveAddress(_debugger, &state, lineCpuType);
-					if(showMemoryValues && data.EffectiveAddress.ValueSize >= 0) {
-						data.Value = disInfo.GetMemoryValue(data.EffectiveAddress, _memoryDumper, memType);
-					}
-					break;
-				}
-
-				case CpuType::St018: {
-					ArmV3CpuState state = (ArmV3CpuState&)_debugger->GetCpuStateRef(lineCpuType);
-					if(!disInfo.IsInitialized()) {
-						disInfo = DisassemblyInfo(row.Address.Address, state.CPSR.ToInt32(), CpuType::St018, row.Address.Type, _memoryDumper);
-					} else {
-						data.Flags |= LineFlags::VerifiedCode;
-					}
-
-					data.OpSize = disInfo.GetOpSize();
-
-					state.Pipeline.Execute.Address = (uint32_t)row.CpuAddress;
-					state.R[15] = state.Pipeline.Execute.Address + (data.OpSize * 2);
-
-					data.EffectiveAddress = disInfo.GetEffectiveAddress(_debugger, &state, lineCpuType);
-					if(showMemoryValues && data.EffectiveAddress.ValueSize >= 0) {
-						data.Value = disInfo.GetMemoryValue(data.EffectiveAddress, _memoryDumper, memType);
-					}
-					break;
-				}
-
-				case CpuType::Gameboy: {
-					GbCpuState state = (GbCpuState&)_debugger->GetCpuStateRef(lineCpuType);
-					state.PC = (uint16_t)row.CpuAddress;
-
-					CodeDataLogger* cdl = cdlManager->GetCodeDataLogger(row.Address.Type);
-					if(!disInfo.IsInitialized()) {
-						disInfo = DisassemblyInfo(row.Address.Address, 0, CpuType::Gameboy, row.Address.Type, _memoryDumper);
-					} else {
-						data.Flags |= (!cdl || cdl->IsCode(data.AbsoluteAddress.Address)) ? LineFlags::VerifiedCode : LineFlags::UnexecutedCode;
-					}
-
-					data.OpSize = disInfo.GetOpSize();
-					data.EffectiveAddress = disInfo.GetEffectiveAddress(_debugger, &state, lineCpuType);
-					if(showMemoryValues && data.EffectiveAddress.ValueSize >= 0) {
-						data.Value = disInfo.GetMemoryValue(data.EffectiveAddress, _memoryDumper, memType);
-					}
-					break;
-				}
-
-				case CpuType::Nes: {
-					NesCpuState state = (NesCpuState&)_debugger->GetCpuStateRef(lineCpuType);
-					state.PC = (uint16_t)row.CpuAddress;
-
-					CodeDataLogger* cdl = cdlManager->GetCodeDataLogger(row.Address.Type);
-					if(!disInfo.IsInitialized()) {
-						disInfo = DisassemblyInfo(row.Address.Address, 0, CpuType::Nes, row.Address.Type, _memoryDumper);
-					} else {
-						data.Flags |= (!cdl || cdl->IsCode(data.AbsoluteAddress.Address)) ? LineFlags::VerifiedCode : LineFlags::UnexecutedCode;
-					}
-
-					data.OpSize = disInfo.GetOpSize();
-					data.EffectiveAddress = disInfo.GetEffectiveAddress(_debugger, &state, lineCpuType);
-					if(showMemoryValues && data.EffectiveAddress.ValueSize >= 0) {
-						data.Value = disInfo.GetMemoryValue(data.EffectiveAddress, _memoryDumper, memType);
-					}
-					break;
-				}
-
-				case CpuType::Pce: {
-					PceCpuState state = (PceCpuState&)_debugger->GetCpuStateRef(lineCpuType);
-					state.PC = (uint16_t)row.CpuAddress;
-
-					CodeDataLogger* cdl = cdlManager->GetCodeDataLogger(row.Address.Type);
-					if(!disInfo.IsInitialized()) {
-						disInfo = DisassemblyInfo(row.Address.Address, 0, CpuType::Pce, row.Address.Type, _memoryDumper);
-					} else {
-						data.Flags |= (!cdl || cdl->IsCode(data.AbsoluteAddress.Address)) ? LineFlags::VerifiedCode : LineFlags::UnexecutedCode;
-					}
-
-					data.OpSize = disInfo.GetOpSize();
-					data.EffectiveAddress = disInfo.GetEffectiveAddress(_debugger, &state, lineCpuType);
-					if(showMemoryValues && data.EffectiveAddress.ValueSize >= 0) {
-						data.Value = disInfo.GetMemoryValue(data.EffectiveAddress, _memoryDumper, memType);
-					}
-					break;
-				}
-
-				case CpuType::Sms: {
-					SmsCpuState state = (SmsCpuState&)_debugger->GetCpuStateRef(lineCpuType);
-					state.PC = (uint16_t)row.CpuAddress;
-
-					CodeDataLogger* cdl = cdlManager->GetCodeDataLogger(row.Address.Type);
-					if(!disInfo.IsInitialized()) {
-						disInfo = DisassemblyInfo(row.Address.Address, 0, CpuType::Sms, row.Address.Type, _memoryDumper);
-					} else {
-						data.Flags |= (!cdl || cdl->IsCode(data.AbsoluteAddress.Address)) ? LineFlags::VerifiedCode : LineFlags::UnexecutedCode;
-					}
-
-					data.OpSize = disInfo.GetOpSize();
-					data.EffectiveAddress = disInfo.GetEffectiveAddress(_debugger, &state, lineCpuType);
-					if(showMemoryValues && data.EffectiveAddress.ValueSize >= 0) {
-						data.Value = disInfo.GetMemoryValue(data.EffectiveAddress, _memoryDumper, memType);
-					}
-					break;
-				}
-
-				case CpuType::Gba: {
-					GbaCpuState state = (GbaCpuState&)_debugger->GetCpuStateRef(lineCpuType);
-
-					CodeDataLogger* cdl = cdlManager->GetCodeDataLogger(row.Address.Type);
-					if(!disInfo.IsInitialized()) {
-						disInfo = DisassemblyInfo(row.Address.Address, _debugger->GetMainDebugger()->GetCpuFlags(row.Address.Address), CpuType::Gba, row.Address.Type, _memoryDumper);
-					} else {
-						data.Flags |= (!cdl || cdl->IsCode(data.AbsoluteAddress.Address)) ? LineFlags::VerifiedCode : LineFlags::UnexecutedCode;
-					}
-
-					data.OpSize = disInfo.GetOpSize();
-
-					state.CPSR.Thumb = data.OpSize == 2;
-					state.Pipeline.Execute.Address = (uint32_t)row.CpuAddress;
-					state.R[15] = state.Pipeline.Execute.Address + (data.OpSize * 2);
-
-					data.EffectiveAddress = disInfo.GetEffectiveAddress(_debugger, &state, lineCpuType);
-					if(showMemoryValues && data.EffectiveAddress.ValueSize >= 0) {
-						data.Value = disInfo.GetMemoryValue(data.EffectiveAddress, _memoryDumper, memType);
-					}
-					break;
-				}
-
-				case CpuType::Ws: {
-					WsCpuState state = (WsCpuState&)_debugger->GetCpuStateRef(lineCpuType);
-					WsDisUtils::UpdateAddressCsIp(row.CpuAddress, state);
-
-					CodeDataLogger* cdl = cdlManager->GetCodeDataLogger(row.Address.Type);
-					if(!disInfo.IsInitialized()) {
-						disInfo = DisassemblyInfo(row.Address.Address, 0, CpuType::Ws, row.Address.Type, _memoryDumper);
-					} else {
-						data.Flags |= (!cdl || cdl->IsCode(data.AbsoluteAddress.Address)) ? LineFlags::VerifiedCode : LineFlags::UnexecutedCode;
-					}
-
-					data.OpSize = disInfo.GetOpSize();
-					data.EffectiveAddress = disInfo.GetEffectiveAddress(_debugger, &state, lineCpuType);
-					if(showMemoryValues && data.EffectiveAddress.ValueSize >= 0) {
-						data.Value = disInfo.GetMemoryValue(data.EffectiveAddress, _memoryDumper, memType);
-					}
-					break;
-				}
+			data.OpSize = disInfo.GetOpSize();
+			data.EffectiveAddress = disInfo.GetEffectiveAddress(_debugger, &state, type);
+			if(showMemoryValues && data.EffectiveAddress.ValueSize >= 0) {
+				data.Value = disInfo.GetMemoryValue(data.EffectiveAddress, _memoryDumper, memType);
 			}
 
 			if(!showMemoryValues) {

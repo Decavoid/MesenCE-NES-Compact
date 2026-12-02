@@ -12,15 +12,7 @@ enum class CheatType : uint8_t
 {
 	NesGameGenie = 0,
 	NesProActionRocky,
-	NesCustom,
-	GbGameGenie,
-	GbGameShark,
-	SnesGameGenie,
-	SnesProActionReplay,
-	PceRaw,
-	PceAddress,
-	SmsProActionReplay,
-	SmsGameGenie
+	NesCustom
 };
 
 struct InternalCheatCode
@@ -55,33 +47,9 @@ private:
 
 	optional<InternalCheatCode> TryConvertCode(CheatCode code);
 
-	optional<InternalCheatCode> ConvertFromSnesGameGenie(string code);
-	optional<InternalCheatCode> ConvertFromSnesProActionReplay(string code);
-
-	optional<InternalCheatCode> ConvertFromGbGameGenie(string code);
-	optional<InternalCheatCode> ConvertFromGbGameShark(string code);
-
-	optional<InternalCheatCode> ConvertFromPceRaw(string code);
-	optional<InternalCheatCode> ConvertFromPceAddress(string code);
-
 	optional<InternalCheatCode> ConvertFromNesGameGenie(string code);
 	optional<InternalCheatCode> ConvertFromNesProActionRocky(string code);
 	optional<InternalCheatCode> ConvertFromNesCustomCode(string code);
-
-	optional<InternalCheatCode> ConvertFromSmsGameGenie(string code);
-	optional<InternalCheatCode> ConvertFromSmsProActionReplay(string code);
-
-	__forceinline constexpr int GetBankShift(CpuType cpuType)
-	{
-		switch(cpuType) {
-			case CpuType::Snes: return 16;
-			case CpuType::Gameboy: return 8;
-			case CpuType::Nes: return 8;
-			case CpuType::Pce: return 13;
-			case CpuType::Sms: return 8;
-			default: throw std::runtime_error("unsupported cpu type");
-		}
-	}
 
 public:
 	CheatManager(Emulator* emu);

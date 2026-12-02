@@ -27,14 +27,7 @@ namespace Mesen.Config
 		[ObservableProperty] public partial AudioConfig Audio { get; set; } = new();
 		[ObservableProperty] public partial InputConfig Input { get; set; } = new();
 		[ObservableProperty] public partial EmulationConfig Emulation { get; set; } = new();
-		[ObservableProperty] public partial SnesConfig Snes { get; set; } = new();
 		[ObservableProperty] public partial NesConfig Nes { get; set; } = new();
-		[ObservableProperty] public partial GameboyConfig Gameboy { get; set; } = new();
-		[ObservableProperty] public partial PcEngineConfig PcEngine { get; set; } = new();
-		[ObservableProperty] public partial SmsConfig Sms { get; set; } = new();
-		[ObservableProperty] public partial CvConfig Cv { get; set; } = new();
-		[ObservableProperty] public partial GbaConfig Gba { get; set; } = new();
-		[ObservableProperty] public partial WsConfig Ws { get; set; } = new();
 		[ObservableProperty] public partial PreferencesConfig Preferences { get; set; } = new();
 		[ObservableProperty] public partial AudioPlayerConfig AudioPlayer { get; set; } = new();
 		[ObservableProperty] public partial DebugConfig Debug { get; set; } = new();
@@ -83,14 +76,7 @@ namespace Mesen.Config
 			Audio.ApplyConfig();
 			Input.ApplyConfig();
 			Emulation.ApplyConfig();
-			Gameboy.ApplyConfig();
-			Gba.ApplyConfig();
-			PcEngine.ApplyConfig();
 			Nes.ApplyConfig();
-			Snes.ApplyConfig();
-			Sms.ApplyConfig();
-			Cv.ApplyConfig();
-			Ws.ApplyConfig();
 			Preferences.ApplyConfig();
 			AudioPlayer.ApplyConfig();
 			Debug.ApplyConfig();
@@ -112,22 +98,6 @@ namespace Mesen.Config
 
 		public void UpgradeConfig()
 		{
-			if(ConfigUpgrade < (int)ConfigUpgradeHint.SmsInput) {
-				Sms.InitializeDefaults(DefaultKeyMappings);
-			}
-
-			if(ConfigUpgrade < (int)ConfigUpgradeHint.GbaInput) {
-				Gba.InitializeDefaults(DefaultKeyMappings);
-			}
-
-			if(ConfigUpgrade < (int)ConfigUpgradeHint.CvInput) {
-				Cv.InitializeDefaults(DefaultKeyMappings);
-			}
-
-			if(ConfigUpgrade < (int)ConfigUpgradeHint.WsInput) {
-				Ws.InitializeDefaults(DefaultKeyMappings);
-			}
-
 			if(ConfigUpgrade < (int)ConfigUpgradeHint.WindowsAudioLatency) {
 				//Set audio back down to 30ms when upgrading from DirectSound to WASAPI
 				if(OperatingSystem.IsWindows()) {
@@ -142,14 +112,7 @@ namespace Mesen.Config
 		public void InitializeDefaults()
 		{
 			if(ConfigUpgrade == (int)ConfigUpgradeHint.FirstRun) {
-				Snes.InitializeDefaults(DefaultKeyMappings);
 				Nes.InitializeDefaults(DefaultKeyMappings);
-				Gameboy.InitializeDefaults(DefaultKeyMappings);
-				Gba.InitializeDefaults(DefaultKeyMappings);
-				PcEngine.InitializeDefaults(DefaultKeyMappings);
-				Sms.InitializeDefaults(DefaultKeyMappings);
-				Cv.InitializeDefaults(DefaultKeyMappings);
-				Ws.InitializeDefaults(DefaultKeyMappings);
 				ConfigUpgrade = (int)ConfigUpgradeHint.NextValue - 1;
 			}
 			Preferences.InitializeDefaultShortcuts();

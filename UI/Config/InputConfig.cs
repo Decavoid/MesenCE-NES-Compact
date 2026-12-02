@@ -430,17 +430,8 @@ namespace Mesen.Config
 				case ControllerType.NesController:
 				case ControllerType.FamicomController:
 				case ControllerType.FamicomControllerP2:
-				case ControllerType.GameboyController:
-				case ControllerType.GbaController:
-				case ControllerType.PceController:
-				case ControllerType.PceAvenuePad6:
 				case ControllerType.HoriTrack:
 				case ControllerType.BandaiHyperShot:
-				case ControllerType.SmsController:
-				case ControllerType.ColecoVisionController:
-				case ControllerType.WsController:
-				case ControllerType.WsControllerVertical:
-				case ControllerType.Pcv2Controller:
 				case ControllerType.Pachinko:
 				case ControllerType.FcnsController:
 					return true;
@@ -459,18 +450,10 @@ namespace Mesen.Config
 				case ControllerType.NesController:
 				case ControllerType.FamicomController:
 				case ControllerType.FamicomControllerP2:
-				case ControllerType.GameboyController:
-				case ControllerType.GbaController:
-				case ControllerType.PceController:
-				case ControllerType.PceAvenuePad6:
 				case ControllerType.Pachinko:
 				case ControllerType.FcnsController:
 				case ControllerType.HoriTrack:
 				case ControllerType.BandaiHyperShot:
-				case ControllerType.SmsController:
-				case ControllerType.WsController:
-				case ControllerType.WsControllerVertical:
-				case ControllerType.Pcv2Controller:
 					return true;
 			}
 
@@ -499,10 +482,6 @@ namespace Mesen.Config
 				case ControllerType.VbController:
 				case ControllerType.JissenMahjong:
 				case ControllerType.ExcitingBoxing:
-				case ControllerType.GameboyController:
-				case ControllerType.GbaController:
-				case ControllerType.PceController:
-				case ControllerType.PceAvenuePad6:
 				case ControllerType.HoriTrack:
 				case ControllerType.KonamiHyperShot:
 				case ControllerType.BandaiHyperShot:
@@ -513,14 +492,7 @@ namespace Mesen.Config
 				case ControllerType.OekaKidsTablet:
 				case ControllerType.FamicomArkanoidController:
 				case ControllerType.NesArkanoidController:
-				case ControllerType.SuperScope:
 				case ControllerType.BandaiMicrophone:
-				case ControllerType.SmsController:
-				case ControllerType.SmsLightPhaser:
-				case ControllerType.ColecoVisionController:
-				case ControllerType.WsController:
-				case ControllerType.WsControllerVertical:
-				case ControllerType.Pcv2Controller:
 					return true;
 			}
 
@@ -533,12 +505,8 @@ namespace Mesen.Config
 				case ControllerType.NesController:
 				case ControllerType.FamicomController:
 				case ControllerType.FamicomControllerP2:
-				case ControllerType.GameboyController:
-				case ControllerType.PceController:
 				case ControllerType.HoriTrack:
 				case ControllerType.BandaiHyperShot:
-				case ControllerType.SmsController:
-				case ControllerType.WsController:
 					return true;
 			}
 

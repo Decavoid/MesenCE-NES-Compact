@@ -17,7 +17,7 @@ namespace Mesen.Debugger.Windows
 		private TileViewerViewModel _model;
 
 		[Obsolete("For designer only")]
-		public TileViewerWindow() : this(CpuType.Snes) { }
+		public TileViewerWindow() : this(CpuType.Nes) { }
 
 		public TileViewerWindow(CpuType cpuType)
 		{

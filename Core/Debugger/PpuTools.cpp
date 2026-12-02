@@ -21,34 +21,6 @@ void PpuTools::BlendColors(uint8_t output[4], uint8_t input[4])
 	output[3] = 0xFF;
 }
 
-void PpuTools::GetTileView(GetTileViewOptions options, uint8_t* source, uint32_t srcSize, const uint32_t* colors, uint32_t* outBuffer)
-{
-	switch(options.Format) {
-		case TileFormat::Bpp2: InternalGetTileView<TileFormat::Bpp2>(options, source, srcSize, colors, outBuffer); break;
-		case TileFormat::Bpp4: InternalGetTileView<TileFormat::Bpp4>(options, source, srcSize, colors, outBuffer); break;
-		case TileFormat::Bpp8: InternalGetTileView<TileFormat::Bpp8>(options, source, srcSize, colors, outBuffer); break;
-		case TileFormat::DirectColor: InternalGetTileView<TileFormat::DirectColor>(options, source, srcSize, colors, outBuffer); break;
-		case TileFormat::Mode7: InternalGetTileView<TileFormat::Mode7>(options, source, srcSize, colors, outBuffer); break;
-		case TileFormat::Mode7DirectColor: InternalGetTileView<TileFormat::Mode7DirectColor>(options, source, srcSize, colors, outBuffer); break;
-		case TileFormat::Mode7ExtBg: InternalGetTileView<TileFormat::Mode7ExtBg>(options, source, srcSize, colors, outBuffer); break;
-
-		case TileFormat::NesBpp2: InternalGetTileView<TileFormat::NesBpp2>(options, source, srcSize, colors, outBuffer); break;
-
-		case TileFormat::PceSpriteBpp4: InternalGetTileView<TileFormat::PceSpriteBpp4>(options, source, srcSize, colors, outBuffer); break;
-		case TileFormat::PceBackgroundBpp2Cg0: InternalGetTileView<TileFormat::PceBackgroundBpp2Cg0>(options, source, srcSize, colors, outBuffer); break;
-		case TileFormat::PceBackgroundBpp2Cg1: InternalGetTileView<TileFormat::PceBackgroundBpp2Cg1>(options, source, srcSize, colors, outBuffer); break;
-		case TileFormat::PceSpriteBpp2Sp01: InternalGetTileView<TileFormat::PceSpriteBpp2Sp01>(options, source, srcSize, colors, outBuffer); break;
-		case TileFormat::PceSpriteBpp2Sp23: InternalGetTileView<TileFormat::PceSpriteBpp2Sp23>(options, source, srcSize, colors, outBuffer); break;
-
-		case TileFormat::SmsBpp4: InternalGetTileView<TileFormat::SmsBpp4>(options, source, srcSize, colors, outBuffer); break;
-		case TileFormat::SmsSgBpp1: InternalGetTileView<TileFormat::SmsSgBpp1>(options, source, srcSize, colors, outBuffer); break;
-
-		case TileFormat::GbaBpp4: InternalGetTileView<TileFormat::GbaBpp4>(options, source, srcSize, colors, outBuffer); break;
-		case TileFormat::GbaBpp8: InternalGetTileView<TileFormat::GbaBpp8>(options, source, srcSize, colors, outBuffer); break;
-		case TileFormat::WsBpp4Packed: InternalGetTileView<TileFormat::WsBpp4Packed>(options, source, srcSize, colors, outBuffer); break;
-	}
-}
-
 uint32_t PpuTools::GetTilemapBackgroundColor(TilemapBackground bgColor, uint32_t defaultColor)
 {
 	switch(bgColor) {
@@ -87,114 +59,21 @@ uint32_t PpuTools::GetSpriteBackgroundColor(SpriteBackground bgColor, const uint
 	}
 }
 
-template<TileFormat format>
-void PpuTools::InternalGetTileView(GetTileViewOptions options, uint8_t* source, uint32_t srcSize, const uint32_t* colors, uint32_t* outBuffer)
+void PpuTools::GetTileView(GetTileViewOptions options, uint8_t* source, uint32_t srcSize, const uint32_t* colors, uint32_t* outBuffer)
 {
-	uint8_t* ram = source;
-	uint8_t bpp;
-
-	int rowOffset = 2;
-
-	int tileWidth = 8;
-	int tileHeight = 8;
-	switch(options.Format) {
-		case TileFormat::Bpp2: bpp = 2; break;
-		case TileFormat::Bpp4: bpp = 4; break;
-		case TileFormat::DirectColor: bpp = 8; break;
-
-		case TileFormat::Mode7:
-		case TileFormat::Mode7DirectColor:
-		case TileFormat::Mode7ExtBg:
-			bpp = 16;
-			rowOffset = 16;
-			break;
-
-		case TileFormat::NesBpp2:
-			bpp = 2;
-			rowOffset = 1;
-			break;
-
-		case TileFormat::PceSpriteBpp4:
-			bpp = 4;
-			rowOffset = 2;
-			tileWidth = 16;
-			tileHeight = 16;
-			options.Width /= 2;
-			options.Height /= 2;
-			break;
-
-		case TileFormat::PceSpriteBpp2Sp01:
-			bpp = 4;
-			rowOffset = 2;
-			tileWidth = 16;
-			tileHeight = 16;
-			options.Width /= 2;
-			options.Height /= 2;
-			break;
-
-		case TileFormat::PceSpriteBpp2Sp23:
-			bpp = 4;
-			rowOffset = 2;
-			tileWidth = 16;
-			tileHeight = 16;
-			options.Width /= 2;
-			options.Height /= 2;
-			break;
-
-		//2BPP, but use BPP=4 because tiles are arranged in the regular 4BPP layout
-		case TileFormat::PceBackgroundBpp2Cg0: bpp = 4; break;
-		case TileFormat::PceBackgroundBpp2Cg1: bpp = 4; break;
-
-		case TileFormat::SmsBpp4:
-			bpp = 4;
-			rowOffset = 4;
-			break;
-
-		case TileFormat::SmsSgBpp1:
-			bpp = 1;
-			rowOffset = 1;
-			break;
-
-		case TileFormat::GbaBpp4:
-			bpp = 4;
-			rowOffset = 4;
-			break;
-
-		case TileFormat::GbaBpp8:
-			bpp = 8;
-			rowOffset = 8;
-			break;
-
-		case TileFormat::WsBpp4Packed:
-			bpp = 4;
-			rowOffset = 4;
-			break;
-
-		default: bpp = 8; break;
+	if(options.Format != TileFormat::NesBpp2) {
+		return;
 	}
 
-	int bytesPerTile = tileHeight * tileWidth * bpp / 8;
+	constexpr int tileWidth = 8;
+	constexpr int tileHeight = 8;
+	constexpr int bpp = 2;
+	constexpr int bytesPerTile = 16;
 	int tileCount = options.Width * options.Height;
 
-	uint8_t colorMask = 0xFF;
 	if(options.UseGrayscalePalette) {
 		options.Palette = 0;
-		switch(bpp) {
-			case 1:
-				colors = _grayscaleColorsBpp1;
-				colorMask = 0x01;
-				break;
-
-			case 2:
-				colors = _grayscaleColorsBpp2;
-				colorMask = 0x03;
-				break;
-
-			default:
-				colors = _grayscaleColorsBpp4;
-				colorMask = 0x0F;
-				break;
-		}
+		colors = _grayscaleColorsBpp2;
 	}
 
 	uint32_t bgColor = GetTileBackgroundColor(options.Background, colors, options.Palette, bpp);
@@ -229,18 +108,19 @@ void PpuTools::InternalGetTileView(GetTileViewOptions options, uint8_t* source, 
 				baseOutputOffset = row * options.Width * tileWidth * tileHeight + column * tileWidth;
 			}
 
-			if(IsTileHidden(options.MemType, addr, options)) {
+			if(addr > srcSize || srcSize - addr < bytesPerTile || IsTileHidden(options.MemType, addr, options)) {
 				continue;
 			}
 
 			for(int y = 0; y < tileHeight; y++) {
-				uint32_t pixelStart = addr + y * rowOffset;
+				uint32_t pixelStart = addr + y;
 				for(int x = 0; x < tileWidth; x++) {
-					uint8_t color = GetTilePixelColor<format>(ram, 0xFFFFFFFF, pixelStart, x);
+					uint8_t shift = 7 - x;
+					uint8_t color = ((source[pixelStart] >> shift) & 1) | (((source[pixelStart + 8] >> shift) & 1) << 1);
 					if(color != 0 || options.Background == TileBackground::PaletteColor) {
 						uint32_t pos = baseOutputOffset + (y * options.Width * tileWidth) + x;
 						if(pos < outputSize) {
-							outBuffer[pos] = GetRgbPixelColor<format>(colors, color & colorMask, options.Palette);
+							outBuffer[pos] = colors[options.Palette * 4 + color];
 						}
 					}
 				}
@@ -291,31 +171,16 @@ void PpuTools::SetTilePixel(AddressInfo tileAddress, TileFormat format, int32_t 
 
 void PpuTools::GetSetTilePixel(AddressInfo tileAddress, TileFormat format, int32_t x, int32_t y, int32_t& color, bool forGet)
 {
+	if(format != TileFormat::NesBpp2 || !DebugUtilities::IsNesMemory(tileAddress.Type)) {
+		return;
+	}
 	ConsoleMemoryInfo memInfo = _emu->GetMemory(tileAddress.Type);
 	if(!memInfo.Memory || memInfo.Size == 0) {
 		return;
 	}
 
-	int rowOffset;
-	switch(format) {
-		default: rowOffset = 2; break;
-		case TileFormat::Mode7:
-		case TileFormat::Mode7DirectColor:
-		case TileFormat::Mode7ExtBg:
-			rowOffset = 16;
-			break;
-
-		case TileFormat::NesBpp2: rowOffset = 1; break;
-		case TileFormat::PceSpriteBpp4: rowOffset = 2; break;
-		case TileFormat::SmsBpp4: rowOffset = 4; break;
-		case TileFormat::SmsSgBpp1: rowOffset = 1; break;
-		case TileFormat::GbaBpp4: rowOffset = 4; break;
-		case TileFormat::GbaBpp8: rowOffset = 8; break;
-		case TileFormat::WsBpp4Packed: rowOffset = 4; break;
-	}
-
 	uint8_t* ram = (uint8_t*)memInfo.Memory;
-	int rowStart = tileAddress.Address + (y * rowOffset);
+	int rowStart = tileAddress.Address + y;
 
 	uint8_t shift = (7 - x);
 
@@ -334,133 +199,8 @@ void PpuTools::GetSetTilePixel(AddressInfo tileAddress, TileFormat format, int32
 		}
 	};
 
-	switch(format) {
-		case TileFormat::Bpp2:
-			setBit(rowStart, shift, 0);
-			setBit(rowStart + 1, shift, 1);
-			break;
-
-		case TileFormat::NesBpp2:
-			setBit(rowStart, shift, 0);
-			setBit(rowStart + 8, shift, 1);
-			break;
-
-		case TileFormat::Bpp4:
-			setBit(rowStart, shift, 0);
-			setBit(rowStart + 1, shift, 1);
-			setBit(rowStart + 16, shift, 2);
-			setBit(rowStart + 17, shift, 3);
-			break;
-
-		case TileFormat::Bpp8:
-		case TileFormat::DirectColor:
-			setBit(rowStart, shift, 0);
-			setBit(rowStart + 1, shift, 1);
-			setBit(rowStart + 16, shift, 2);
-			setBit(rowStart + 17, shift, 3);
-			setBit(rowStart + 32, shift, 4);
-			setBit(rowStart + 33, shift, 5);
-			setBit(rowStart + 48, shift, 6);
-			setBit(rowStart + 49, shift, 7);
-			break;
-
-		case TileFormat::Mode7:
-		case TileFormat::Mode7DirectColor:
-		case TileFormat::Mode7ExtBg: {
-			uint32_t addr = (rowStart + x * 2 + 1);
-			if(addr < memInfo.Size) {
-				if(forGet) {
-					color = ram[addr];
-				} else {
-					ram[addr] = color;
-				}
-			}
-			break;
-		}
-
-		case TileFormat::PceSpriteBpp4:
-		case TileFormat::PceSpriteBpp2Sp01:
-		case TileFormat::PceSpriteBpp2Sp23: {
-			shift = 15 - x;
-			if(shift >= 8) {
-				shift -= 8;
-				rowStart++;
-			}
-
-			switch(format) {
-				case TileFormat::PceSpriteBpp4:
-					setBit(rowStart, shift, 0);
-					setBit(rowStart + 32, shift, 1);
-					setBit(rowStart + 64, shift, 2);
-					setBit(rowStart + 96, shift, 3);
-					break;
-
-				case TileFormat::PceSpriteBpp2Sp01:
-					setBit(rowStart, shift, 0);
-					setBit(rowStart + 32, shift, 1);
-					break;
-
-				case TileFormat::PceSpriteBpp2Sp23:
-					setBit(rowStart + 64, shift, 2);
-					setBit(rowStart + 96, shift, 3);
-					break;
-			}
-			break;
-		}
-
-		case TileFormat::PceBackgroundBpp2Cg0:
-			setBit(rowStart, shift, 0);
-			setBit(rowStart + 1, shift, 1);
-			break;
-
-		case TileFormat::PceBackgroundBpp2Cg1:
-			setBit(rowStart + 16, shift, 2);
-			setBit(rowStart + 17, shift, 3);
-			break;
-
-		case TileFormat::SmsBpp4:
-			setBit(rowStart, shift, 0);
-			setBit(rowStart + 1, shift, 1);
-			setBit(rowStart + 2, shift, 2);
-			setBit(rowStart + 3, shift, 3);
-			break;
-
-		case TileFormat::SmsSgBpp1:
-			setBit(rowStart, shift, 0);
-			break;
-
-		case TileFormat::GbaBpp4: {
-			uint8_t pixelOffset = (7 - shift);
-			int32_t addr = (rowStart + (pixelOffset >> 1));
-			int offset = pixelOffset & 0x01 ? 4 : 0;
-			for(int i = 0; i < 4; i++) {
-				setBit(addr, i + offset, i);
-			}
-			break;
-		}
-
-		case TileFormat::GbaBpp8: {
-			uint8_t pixelOffset = (7 - shift);
-			int32_t addr = rowStart + pixelOffset;
-			for(int i = 0; i < 8; i++) {
-				setBit(addr, i, i);
-			}
-			break;
-		}
-
-		case TileFormat::WsBpp4Packed: {
-			uint8_t pixelOffset = (7 - shift);
-			int32_t addr = (rowStart + (pixelOffset >> 1));
-			int offset = pixelOffset & 0x01 ? 0 : 4;
-			for(int i = 0; i < 4; i++) {
-				setBit(addr, i + offset, i);
-			}
-			break;
-		}
-
-		default:
-			throw std::runtime_error("unsupported format");
-	}
+	setBit(rowStart, shift, 0);
+	setBit(rowStart + 8, shift, 1);
 }
 
 void PpuTools::UpdateViewers(uint16_t scanline, uint16_t cycle)

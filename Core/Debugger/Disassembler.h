@@ -11,7 +11,6 @@ class CodeDataLogger;
 class MemoryDumper;
 class DisassemblySearch;
 class EmuSettings;
-struct SnesCpuState;
 enum class CpuType : uint8_t;
 
 struct DisassemblerSource

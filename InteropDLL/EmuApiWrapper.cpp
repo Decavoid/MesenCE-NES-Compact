@@ -398,22 +398,10 @@ extern "C"
 			KeyManager::SetSettings(_emu->GetSettings());
 			_emu->Initialize();
 
-			//Map key #10 to the start button for all consoles - this key is toggled on/off every 4 frames
+			//Map key #10 to the start button - this key is toggled on/off every 4 frames
 			NesConfig& nesCfg = _emu->GetSettings()->GetNesConfig();
 			nesCfg.Port1.Type = ControllerType::NesController;
 			nesCfg.Port1.Keys.Mapping1.Start = 10;
-
-			SnesConfig& snesCfg = _emu->GetSettings()->GetSnesConfig();
-			snesCfg.Port1.Type = ControllerType::SnesController;
-			snesCfg.Port1.Keys.Mapping1.Start = 10;
-
-			GameboyConfig& gbCfg = _emu->GetSettings()->GetGameboyConfig();
-			gbCfg.Model = GameboyModel::GameboyColor;
-			gbCfg.Controller.Keys.Mapping1.Start = 10;
-
-			PcEngineConfig& pceCfg = _emu->GetSettings()->GetPcEngineConfig();
-			pceCfg.Port1.Type = ControllerType::PceController;
-			pceCfg.Port1.Keys.Mapping1.Start = 10;
 
 			_emu->GetSettings()->SetFlag(EmulationFlags::MaximumSpeed);
 			_emu->LoadRom((VirtualFile)testRoms[i], VirtualFile());

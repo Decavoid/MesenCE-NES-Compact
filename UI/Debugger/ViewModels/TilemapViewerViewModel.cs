@@ -23,7 +23,6 @@ namespace Mesen.Debugger.ViewModels
 	public partial class TilemapViewerViewModel : DisposableViewModel, ICpuTypeModel, IMouseOverViewerModel
 	{
 		[ObservableProperty] public partial CpuType CpuType { get; set; }
-		[ObservableProperty] public partial bool IsNes { get; private set; }
 
 		public TilemapViewerConfig Config { get; }
 		[ObservableProperty] public partial RefreshTimingViewModel RefreshTiming { get; private set; }
@@ -48,7 +47,6 @@ namespace Mesen.Debugger.ViewModels
 		[ObservableProperty] public partial TilemapViewerTab SelectedTab { get; set; }
 
 		[ObservableProperty] public partial Rect ScrollOverlayRect { get; private set; }
-		[ObservableProperty] public partial List<PictureViewerLine>? OverlayLines { get; private set; } = null;
 
 		[ObservableProperty] public partial Enum[] AvailableDisplayModes { get; set; } = Array.Empty<Enum>();
 
@@ -60,13 +58,12 @@ namespace Mesen.Debugger.ViewModels
 		private TilemapViewerData _coreData = new();
 
 		private PictureViewer _picViewer;
-		private bool _refreshDataOnTabChange;
 		private bool _inGameLoaded;
 		private bool _refreshPending;
 		private PixelRect _previewCropRect;
 
 		[Obsolete("For designer only")]
-		public TilemapViewerViewModel() : this(CpuType.Snes, new(), new(), null) { }
+		public TilemapViewerViewModel() : this(CpuType.Nes, new(), new(), null) { }
 
 		public TilemapViewerViewModel(CpuType cpuType, PictureViewer picViewer, ScrollPictureViewer scrollViewer, Window? wnd)
 		{
@@ -150,7 +147,7 @@ namespace Mesen.Debugger.ViewModels
 					OnClick = () => {
 						DebugTilemapTileInfo? tile = GetSelectedTileInfo();
 						if(tile != null && tile.Value.TileMapAddress >= 0) {
-							MemoryToolsWindow.ShowInMemoryTools(GetVramMemoryType(), tile.Value.TileMapAddress);
+							MemoryToolsWindow.ShowInMemoryTools(MemoryType.NesPpuMemory, tile.Value.TileMapAddress);
 						}
 					}
 				},
@@ -160,7 +157,7 @@ namespace Mesen.Debugger.ViewModels
 					OnClick = () => {
 						DebugTilemapTileInfo? tile = GetSelectedTileInfo();
 						if(tile != null && tile.Value.TileAddress >= 0) {
-							TileViewerWindow.OpenAtTile(CpuType, GetVramMemoryType(), tile.Value.TileAddress, _data.TilemapInfo.Format, TileLayout.Normal, tile.Value.PaletteIndex);
+							TileViewerWindow.OpenAtTile(CpuType, MemoryType.NesPpuMemory, tile.Value.TileAddress, _data.TilemapInfo.Format, TileLayout.Normal, tile.Value.PaletteIndex);
 						}
 					}
 				},
@@ -206,7 +203,6 @@ namespace Mesen.Debugger.ViewModels
 						DebugTilemapTileInfo? tile = GetSelectedTileInfo();
 						return tile?.AttributeAddress > 0 ? $"${tile?.AttributeAddress:X4}"  : "";
 					},
-					IsVisible = () => IsNes,
 					Shortcut = () => ConfigManager.Config.Debug.Shortcuts.Get(DebuggerShortcut.TilemapViewer_EditAttributeBreakpoint),
 					OnClick = () => {
 						DebugTilemapTileInfo? tile = GetSelectedTileInfo();
@@ -215,15 +211,14 @@ namespace Mesen.Debugger.ViewModels
 						}
 					}
 				},
-				new ContextMenuSeparator() { IsVisible = () => IsNes },
+				new ContextMenuSeparator(),
 				new ContextMenuAction() {
 					ActionType = ActionType.CopyToHdPackFormat,
-					IsVisible = () => IsNes,
-					IsEnabled = () => HdPackCopyHelper.IsActionAllowed(GetVramMemoryType()),
+					IsEnabled = () => HdPackCopyHelper.IsActionAllowed(MemoryType.NesPpuMemory),
 					OnClick = () => {
 						DebugTilemapTileInfo? tile = GetSelectedTileInfo();
 						if(tile != null && tile?.TileAddress >= 0) {
-							HdPackCopyHelper.CopyToHdPackFormat(tile.Value.TileAddress, GetVramMemoryType(), _data.RawPalette, tile.Value.PaletteIndex, false);
+							HdPackCopyHelper.CopyToHdPackFormat(tile.Value.TileAddress, MemoryType.NesPpuMemory, _data.RawPalette, tile.Value.PaletteIndex, false);
 						}
 					}
 				}
@@ -240,11 +235,7 @@ namespace Mesen.Debugger.ViewModels
 					return;
 				}
 
-				if(_refreshDataOnTabChange) {
-					RefreshData();
-				} else {
-					RefreshTab();
-				}
+				RefreshTab();
 			}));
 
 			AddDisposable(ReactiveHelper.RegisterRecursiveObserver(Config, Config_PropertyChanged));
@@ -270,27 +261,22 @@ namespace Mesen.Debugger.ViewModels
 
 		private void UpdateCustomGrid()
 		{
-			if(CpuType == CpuType.Nes) {
-				List<GridDefinition> grids = new();
-				if(Config.NesShowAttributeGrid) {
-					grids.Add(new() { SizeX = 16, SizeY = 16, Color = Colors.Red });
-				}
-				if(Config.NesShowAttributeByteGrid) {
-					grids.Add(new() { SizeX = 32, SizeY = 32, Color = Colors.LightGreen, RestartY = 240 });
-				}
-				if(Config.NesShowTilemapGrid) {
-					grids.Add(new() { SizeX = 256, SizeY = 240, Color = Colors.LightGray });
-				}
-				CustomGrids = grids;
-			} else {
-				CustomGrids = null;
+			List<GridDefinition> grids = new();
+			if(Config.NesShowAttributeGrid) {
+				grids.Add(new() { SizeX = 16, SizeY = 16, Color = Colors.Red });
 			}
-
+			if(Config.NesShowAttributeByteGrid) {
+				grids.Add(new() { SizeX = 32, SizeY = 32, Color = Colors.LightGreen, RestartY = 240 });
+			}
+			if(Config.NesShowTilemapGrid) {
+				grids.Add(new() { SizeX = 256, SizeY = 240, Color = Colors.LightGray });
+			}
+			CustomGrids = grids;
 		}
 
 		private async void EditBreakpoint(Window wnd, int address)
 		{
-			MemoryType memType = GetVramMemoryType();
+			MemoryType memType = MemoryType.NesPpuMemory;
 			AddressInfo addr = new AddressInfo() { Address = address, Type = memType };
 			if(memType.IsRelativeMemory()) {
 				AddressInfo absAddr = DebugApi.GetAbsoluteAddress(addr);
@@ -323,89 +309,18 @@ namespace Mesen.Debugger.ViewModels
 		private void InitForCpuType()
 		{
 			RefreshTiming = new RefreshTimingViewModel(Config.RefreshTiming, CpuType);
-			IsNes = CpuType == CpuType.Nes;
+			AvailableDisplayModes = new Enum[] { TilemapDisplayMode.Default, TilemapDisplayMode.Grayscale, TilemapDisplayMode.AttributeView };
 
-			if(IsNes) {
-				AvailableDisplayModes = new Enum[] { TilemapDisplayMode.Default, TilemapDisplayMode.Grayscale, TilemapDisplayMode.AttributeView };
+			FrameInfo size = DebugApi.GetTilemapSize(CpuType.Nes, new GetTilemapOptions() { Layer = 1 }, new NesPpuState());
+			if(size.Width != 0 && size.Height != 0) {
+				Tabs = new List<TilemapViewerTab>() {
+					new() { Title = "Nametables", Layer = 0 },
+					new() { Title = "Window", Layer = 1 }
+				};
 			} else {
-				AvailableDisplayModes = new Enum[] { TilemapDisplayMode.Default, TilemapDisplayMode.Grayscale };
-			}
-
-			_refreshDataOnTabChange = false;
-			switch(CpuType) {
-				case CpuType.Snes:
-					Tabs = new List<TilemapViewerTab>() {
-						new() { Title = "Layer 1", Layer = 0 },
-						new() { Title = "Layer 2", Layer = 1 },
-						new() { Title = "Layer 3", Layer = 2 },
-						new() { Title = "Layer 4", Layer = 3 },
-						new() { Title = "Main", Layer = 4 },
-						new() { Title = "Sub", Layer = 5 },
-					};
-					break;
-
-				case CpuType.Nes:
-					FrameInfo size = DebugApi.GetTilemapSize(CpuType.Nes, new GetTilemapOptions() { Layer = 1 }, new NesPpuState());
-					if(size.Width != 0 && size.Height != 0) {
-						Tabs = new List<TilemapViewerTab>() {
-							new() { Title = "Nametables", Layer = 0 },
-							new() { Title = "Window", Layer = 1 }
-						};
-					} else {
-						Tabs = new List<TilemapViewerTab>() {
-							new() { Title = "", Layer = 0 }
-						};
-					}
-					break;
-
-				case CpuType.Sms:
-					Tabs = new List<TilemapViewerTab>() {
-						new() { Title = "BG", Layer = 0 },
-						new() { Title = "Mem Access", Layer = 1 }
-					};
-					break;
-
-				case CpuType.Pce:
-					if(DebugApi.GetConsoleState<PceState>(ConsoleType.PcEngine).IsSuperGrafx) {
-						_refreshDataOnTabChange = true;
-						Tabs = new List<TilemapViewerTab>() {
-							new() { Title = "VDC1", Layer = 0 },
-							new() { Title = "VDC2", Layer = 1, VramMemoryType = MemoryType.PceVideoRamVdc2 }
-						};
-					} else {
-						Tabs = new List<TilemapViewerTab>() {
-							new() { Title = "", Layer = 0 }
-						};
-					}
-					break;
-
-				case CpuType.Gameboy:
-					Tabs = new List<TilemapViewerTab>() {
-						new() { Title = "$9800", Layer = 0 },
-						new() { Title = "$9C00", Layer = 1 }
-					};
-					break;
-
-				case CpuType.Gba: {
-					Tabs = new() {
-						new() { Title = "BG0", Layer = 0 },
-						new() { Title = "BG1", Layer = 1 },
-						new() { Title = "BG2", Layer = 2 },
-						new() { Title = "BG3", Layer = 3 },
-						new() { Title = "Mem Access", Layer = 4 }
-					};
-					break;
-				}
-
-				case CpuType.Ws:
-					Tabs = new() {
-						new() { Title = "BG0", Layer = 0 },
-						new() { Title = "BG1", Layer = 1 }
-					};
-					break;
-
-				default:
-					throw new Exception("unsupported cpu type");
+				Tabs = new List<TilemapViewerTab>() {
+					new() { Title = "", Layer = 0 }
+				};
 			}
 		}
 
@@ -468,11 +383,6 @@ namespace Mesen.Debugger.ViewModels
 			};
 		}
 
-		private MemoryType GetVramMemoryType()
-		{
-			return SelectedTab?.VramMemoryType ?? CpuType.GetVramMemoryType();
-		}
-
 		public void RefreshData()
 		{
 			lock(_updateLock) {
@@ -482,18 +392,13 @@ namespace Mesen.Debugger.ViewModels
 				_coreData.PpuState = ppuState;
 				_coreData.PpuToolsState = DebugApi.GetPpuToolsState(CpuType);
 
-				if(CpuType == CpuType.Nes) {
-					//This is only used for the NES' tilemap viewer, avoid doing this for other consoles
-					if(_coreData.PrevVram.Length != _coreData.Vram.Length) {
-						_coreData.PrevVram = new byte[_coreData.Vram.Length];
-					}
-					Array.Copy(_coreData.Vram, _coreData.PrevVram, _coreData.PrevVram.Length);
-				} else {
-					_coreData.PrevVram = Array.Empty<byte>();
+				if(_coreData.PrevVram.Length != _coreData.Vram.Length) {
+					_coreData.PrevVram = new byte[_coreData.Vram.Length];
 				}
+				Array.Copy(_coreData.Vram, _coreData.PrevVram, _coreData.PrevVram.Length);
 
-				DebugApi.GetMemoryState(GetVramMemoryType(), ref _coreData.Vram);
-				DebugApi.GetMemoryAccessCounts(GetVramMemoryType(), ref _coreData.AccessCounters);
+				DebugApi.GetMemoryState(MemoryType.NesPpuMemory, ref _coreData.Vram);
+				DebugApi.GetMemoryAccessCounts(MemoryType.NesPpuMemory, ref _coreData.AccessCounters);
 
 				DebugPaletteInfo palette = DebugApi.GetPaletteInfo(CpuType);
 				_coreData.RgbPalette = palette.GetRgbPalette();
@@ -564,7 +469,6 @@ namespace Mesen.Debugger.ViewModels
 				GridSizeX = 8;
 				GridSizeY = 8;
 				ScrollOverlayRect = default;
-				OverlayLines = null;
 				PreviewPanel = null;
 				IsTilemapInfoVisible = false;
 				return;
@@ -585,11 +489,8 @@ namespace Mesen.Debugger.ViewModels
 					_data.TilemapInfo.ScrollWidth,
 					_data.TilemapInfo.ScrollHeight
 				);
-
-				DrawMode7Overlay();
 			} else {
 				ScrollOverlayRect = default;
-				OverlayLines = null;
 			}
 
 			_refreshPending = false;
@@ -663,7 +564,7 @@ namespace Mesen.Debugger.ViewModels
 				entries.AddEntry("Tile index", "$" + tileInfo.TileIndex.ToString("X2"));
 			}
 			if(tileInfo.TileAddress >= 0) {
-				MemoryType memType = GetVramMemoryType();
+				MemoryType memType = MemoryType.NesPpuMemory;
 				if(memType.IsRelativeMemory()) {
 					entries.AddEntry("Tile address (" + memType.GetShortName() + ")", "$" + tileInfo.TileAddress.ToString("X4"));
 
@@ -718,11 +619,7 @@ namespace Mesen.Debugger.ViewModels
 
 		private string FormatAddress(int address)
 		{
-			if(GetVramMemoryType().IsWordAddressing()) {
-				return $"${address / 2:X4}.w";
-			} else {
-				return $"${address:X4}";
-			}
+			return $"${address:X4}";
 		}
 
 		private ContextMenuAction GetEditTileAction(int columnCount, int rowCount, Window wnd)
@@ -742,7 +639,7 @@ namespace Mesen.Debugger.ViewModels
 
 			PixelPoint p = ViewerMousePos ?? PixelPoint.FromPoint(SelectionRect.TopLeft, 1);
 			List<TileAddressInfo> addresses = new();
-			MemoryType memType = GetVramMemoryType();
+			MemoryType memType = MemoryType.NesPpuMemory;
 			int palette = -1;
 			bool doubleWidth = false;
 			bool doubleHeight = false;
@@ -815,57 +712,6 @@ namespace Mesen.Debugger.ViewModels
 			);
 		}
 
-		private void DrawMode7Overlay()
-		{
-			if(_data.PpuToolsState is SnesPpuToolsState toolsState && _data.PpuState is SnesPpuState ppuState && ppuState.BgMode == 7) {
-				List<PictureViewerLine> lines = new();
-
-				Point prevStart = new();
-				Point prevEnd = new();
-				void AddLine(Point start, Point end, Color color)
-				{
-					if(start != prevStart && end != prevEnd) {
-						lines.Add(new PictureViewerLine() { Start = start, End = end, Width = 1.5, Color = color });
-						prevStart = start;
-						prevEnd = end;
-					}
-				}
-
-				Mesen.Utilities.HslColor baseColor = ColorHelper.RgbToHsl(Color.FromRgb(255, 0, 255));
-				for(int i = 0; i < 239; i++) {
-					if(toolsState.ScanlineBgMode[i] == 7) {
-						Color lineColor = ColorHelper.HslToRgb(baseColor);
-						Color alphaColor = Color.FromArgb(0xA0, lineColor.R, lineColor.G, lineColor.B);
-
-						int startX = toolsState.Mode7StartX[i] >> 8;
-						int startY = toolsState.Mode7StartY[i] >> 8;
-						int endX = toolsState.Mode7EndX[i] >> 8;
-						int endY = toolsState.Mode7EndY[i] >> 8;
-
-						AddLine(new Point(startX, startY), new Point(endX, endY), alphaColor);
-						if(!ppuState.Mode7.LargeMap) {
-							void Translate(ref int start, ref int end, int offset, Func<int, bool> predicate)
-							{
-								while(predicate(start) || predicate(end)) {
-									start += offset;
-									end += offset;
-									AddLine(new Point(startX, startY), new Point(endX, endY), alphaColor);
-								}
-							}
-
-							Translate(ref startX, ref endX, 1024, x => x < 0);
-							Translate(ref startY, ref endY, 1024, x => x < 0);
-							Translate(ref startX, ref endX, -1024, x => x >= 1024);
-							Translate(ref startY, ref endY, -1024, x => x >= 1024);
-						}
-					}
-					baseColor.H = (baseColor.H + 1) % 360;
-				}
-				OverlayLines = lines;
-			} else {
-				OverlayLines = null;
-			}
-		}
 
 		public void OnGameLoaded()
 		{
@@ -882,7 +728,6 @@ namespace Mesen.Debugger.ViewModels
 	{
 		[ObservableProperty] public partial string Title { get; set; } = "";
 		[ObservableProperty] public partial int Layer { get; set; } = 0;
-		[ObservableProperty] public partial MemoryType? VramMemoryType { get; set; }
 		[ObservableProperty] public partial bool Enabled { get; set; } = true;
 	}
 

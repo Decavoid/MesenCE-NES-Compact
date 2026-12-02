@@ -16,8 +16,6 @@ class VideoDecoder
 private:
 	Emulator* _emu;
 
-	ConsoleType _consoleType = ConsoleType::Snes;
-
 	unique_ptr<thread> _decodeThread;
 
 	SimpleLock _stopStartLock;

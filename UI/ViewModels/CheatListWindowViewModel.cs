@@ -87,11 +87,7 @@ namespace Mesen.ViewModels
 			toolbarActions.Add(new ContextMenuAction() {
 				ActionType = ActionType.CheatDatabase,
 				AlwaysShowLabel = true,
-				IsEnabled = () => MainWindowViewModel.Instance.RomInfo.ConsoleType switch {
-					ConsoleType.Nes => true,
-					ConsoleType.Snes => true,
-					_ => false
-				},
+				IsEnabled = () => MainWindowViewModel.Instance.RomInfo.ConsoleType == ConsoleType.Nes,
 				OnClick = async () => {
 					ConsoleType consoleType = MainWindowViewModel.Instance.RomInfo.ConsoleType;
 					CheatDbGameEntry? dbEntry = await CheatDatabaseWindow.Show(consoleType, parent);
@@ -107,7 +103,7 @@ namespace Mesen.ViewModels
 							CheatCode newCheat = new CheatCode();
 							newCheat.Description = cheatEntry.Desc;
 							newCheat.Enabled = false;
-							newCheat.Type = GetCheatType(consoleType, cheatEntry.Code);
+							newCheat.Type = cheatEntry.Code.Contains(":") ? CheatType.NesCustom : CheatType.NesGameGenie;
 							newCheat.Codes = string.Join(Environment.NewLine, cheatEntry.Code.Split(";", StringSplitOptions.RemoveEmptyEntries));
 
 							string key = newCheat.Description + newCheat.Codes + newCheat.Type.ToString();
@@ -124,20 +120,6 @@ namespace Mesen.ViewModels
 			ToolbarActions = toolbarActions;
 
 			AddDisposables(DebugShortcutManager.CreateContextMenu(parent, GetActions(parent)));
-		}
-
-		private CheatType GetCheatType(ConsoleType consoleType, string code)
-		{
-			switch(consoleType) {
-				case ConsoleType.Snes:
-					return code.Contains("-") ? CheatType.SnesGameGenie : CheatType.SnesProActionReplay;
-
-				case ConsoleType.Nes:
-					return code.Contains(":") ? CheatType.NesCustom : CheatType.NesGameGenie;
-
-				default:
-					throw new Exception("Unsupported cheat type");
-			}
 		}
 
 		private List<ContextMenuAction> GetActions(Control parent)

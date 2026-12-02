@@ -48,7 +48,7 @@ bool MovieRecorder::Record(RecordMovieOptions options)
 		_emu->Lock();
 		_emu->GetNotificationManager()->RegisterNotificationListener(shared_from_this());
 
-		bool needSaveState = _emu->GetSettings()->HasRandomPowerOnState(_emu->GetConsoleType());
+		bool needSaveState = _emu->GetSettings()->HasRandomPowerOnState();
 		if(options.RecordFrom == RecordMovieFrom::StartWithoutSaveData) {
 			//Power cycle and ignore save data that exists on the disk
 			_emu->GetBatteryManager()->SetBatteryProvider(shared_from_this());
@@ -210,7 +210,7 @@ bool MovieRecorder::CreateMovie(string movieFile, deque<RewindData>& data, uint3
 	if(startPosition < data.size() && endPosition <= data.size() && _writer->Initialize(_filename)) {
 		vector<shared_ptr<BaseControlDevice>> devices = console->GetControlManager()->GetControlDevices();
 
-		if(startPosition > 0 || hasBattery || _emu->GetSettings()->HasRandomPowerOnState(_emu->GetConsoleType())) {
+		if(startPosition > 0 || hasBattery || _emu->GetSettings()->HasRandomPowerOnState()) {
 			//Create a movie from a savestate if we don't start from the beginning (or if the game has save ram, or if the power on state is random)
 			_hasSaveState = true;
 			_saveStateData = stringstream();

@@ -20,16 +20,8 @@ optional<InternalCheatCode> CheatManager::TryConvertCode(CheatCode code)
 		case CheatType::NesGameGenie: return ConvertFromNesGameGenie(code.Code);
 		case CheatType::NesProActionRocky: return ConvertFromNesProActionRocky(code.Code);
 		case CheatType::NesCustom: return ConvertFromNesCustomCode(code.Code);
-		case CheatType::SnesProActionReplay: return ConvertFromSnesProActionReplay(code.Code);
-		case CheatType::SnesGameGenie: return ConvertFromSnesGameGenie(code.Code);
-		case CheatType::GbGameGenie: return ConvertFromGbGameGenie(code.Code);
-		case CheatType::GbGameShark: return ConvertFromGbGameShark(code.Code);
-		case CheatType::PceRaw: return ConvertFromPceRaw(code.Code);
-		case CheatType::PceAddress: return ConvertFromPceAddress(code.Code);
-		case CheatType::SmsGameGenie: return ConvertFromSmsGameGenie(code.Code);
-		case CheatType::SmsProActionReplay: return ConvertFromSmsProActionReplay(code.Code);
 
-		default: throw std::runtime_error("unsupported cheat type");
+		default: return std::nullopt;
 	}
 }
 
@@ -49,7 +41,7 @@ bool CheatManager::AddCheat(CheatCode code)
 	} else {
 		_cheatsByAddress[cpuIndex].emplace(convertedCode->Address, convertedCode.value());
 		_hasCheats[cpuIndex] = true;
-		_bankHasCheats[cpuIndex][convertedCode->Address >> GetBankShift(convertedCode->Cpu)] = true;
+		_bankHasCheats[cpuIndex][convertedCode->Address >> 8] = true;
 	}
 
 	return true;
@@ -219,217 +211,6 @@ optional<InternalCheatCode> CheatManager::ConvertFromNesCustomCode(string code)
 	return cheat;
 }
 
-optional<InternalCheatCode> CheatManager::ConvertFromGbGameGenie(string code)
-{
-	static regex _validator = regex("^[a-f0-9]{3}-[a-f0-9]{3}(-[a-f0-9]{3}){0,1}$", std::regex_constants::icase);
-	if(!std::regex_match(code, _validator)) {
-		return std::nullopt;
-	}
-
-	uint8_t value = (uint8_t)HexUtilities::FromHex(code.substr(0, 2));
-
-	int16_t compare = -1;
-	if(code.length() > 7) {
-		compare = (uint8_t)HexUtilities::FromHex(code.substr(8, 1) + code[10]);
-		compare = (uint8_t)(((compare >> 2) | ((compare & 0x03) << 6)) ^ 0xBA);
-	}
-
-	uint16_t address = (uint16_t)(HexUtilities::FromHex(code.substr(6, 1) + code[2] + code[4] + code[5]) ^ 0xF000);
-
-	InternalCheatCode cheat = {};
-	cheat.Type = CheatType::GbGameGenie;
-	cheat.Cpu = CpuType::Gameboy;
-	cheat.Address = address;
-	cheat.Value = value;
-	cheat.Compare = compare;
-	return cheat;
-}
-
-optional<InternalCheatCode> CheatManager::ConvertFromGbGameShark(string code)
-{
-	static regex _validator = regex("^[a-f0-9]{8}$", std::regex_constants::icase);
-	if(!std::regex_match(code, _validator)) {
-		return std::nullopt;
-	}
-
-	uint32_t codeValue = HexUtilities::FromHex(code);
-
-	uint8_t codeType = codeValue >> 24;
-	uint8_t value = (uint8_t)HexUtilities::FromHex(code.substr(2, 2));
-	uint16_t address = (uint16_t)HexUtilities::FromHex(code.substr(6, 2) + code.substr(4, 2));
-
-	InternalCheatCode cheat = {};
-	cheat.Type = CheatType::GbGameShark;
-	cheat.Cpu = CpuType::Gameboy;
-	cheat.Value = value;
-	cheat.IsRamCode = true;
-
-	if(codeType >= 0x80) {
-		uint32_t bank = (codeType & 0x0F);
-		uint32_t absAddress;
-
-		if(address >= 0xA000 && address < 0xC000) {
-			cheat.MemType = MemoryType::GbCartRam;
-			absAddress = (bank * 0x2000) + address - 0xA000;
-		} else if(address >= 0xD000 && address < 0xE000) {
-			cheat.MemType = MemoryType::GbWorkRam;
-			absAddress = (bank * 0x1000) + address - 0xD000;
-		} else if(address >= 0xC000 && address < 0xD000) {
-			cheat.MemType = MemoryType::GbWorkRam;
-			bank = 0;
-			absAddress = address - 0xC000;
-		} else {
-			//Invalid code?
-			return std::nullopt;
-		}
-
-		cheat.IsAbsoluteAddress = true;
-		cheat.Address = absAddress;
-	} else if(codeType == 0x01) {
-		cheat.Address = address;
-	} else {
-		//Invalid code?
-		return std::nullopt;
-	}
-
-	return cheat;
-}
-
-optional<InternalCheatCode> CheatManager::ConvertFromSnesProActionReplay(string code)
-{
-	static regex _validator = regex("^[a-f0-9]{8}$", std::regex_constants::icase);
-	if(!std::regex_match(code, _validator)) {
-		return std::nullopt;
-	}
-
-	uint32_t codeValue = HexUtilities::FromHex(code);
-
-	InternalCheatCode cheat = {};
-	cheat.Type = CheatType::SnesProActionReplay;
-	cheat.Cpu = CpuType::Snes;
-	cheat.Address = (codeValue >> 8) & 0xFFFFFF;
-	cheat.Value = (uint8_t)(codeValue & 0xFF);
-
-	if(cheat.Address >= 0x7E0000 && cheat.Address <= 0x7FFFFF) {
-		cheat.IsRamCode = true;
-		cheat.IsAbsoluteAddress = true;
-		cheat.MemType = MemoryType::SnesWorkRam;
-		cheat.Address -= 0x7E0000;
-	}
-
-	return cheat;
-}
-
-optional<InternalCheatCode> CheatManager::ConvertFromSnesGameGenie(string code)
-{
-	static regex _validator = regex("^[a-f0-9]{4}-[a-f0-9]{4}$", std::regex_constants::icase);
-	static string _convertTable = "DF4709156BC8A23E";
-
-	if(!std::regex_match(code, _validator)) {
-		return std::nullopt;
-	}
-
-	uint32_t rawValue = 0;
-	for(int i = 0; i < (int)code.size(); i++) {
-		if(code[i] != '-') {
-			rawValue <<= 4;
-			rawValue |= (uint32_t)_convertTable.find_first_of(std::toupper(code[i]));
-		}
-	}
-
-	InternalCheatCode cheat = {};
-	cheat.Type = CheatType::SnesGameGenie;
-	cheat.Cpu = CpuType::Snes;
-	cheat.Address =
-		((rawValue & 0x3C00) << 10) |
-		((rawValue & 0x3C) << 14) |
-		((rawValue & 0xF00000) >> 8) |
-		((rawValue & 0x03) << 10) |
-		((rawValue & 0xC000) >> 6) |
-		((rawValue & 0xF0000) >> 12) |
-		((rawValue & 0x3C0) >> 6);
-
-	cheat.Value = rawValue >> 24;
-
-	return cheat;
-}
-
-optional<InternalCheatCode> CheatManager::ConvertFromPceRaw(string code)
-{
-	static regex _validator = regex("^[a-f0-9]{6}:[a-f0-9]{2}$", std::regex_constants::icase);
-	if(!std::regex_match(code, _validator)) {
-		return std::nullopt;
-	}
-
-	InternalCheatCode cheat = {};
-	cheat.Type = CheatType::PceRaw;
-	cheat.Cpu = CpuType::Pce;
-	cheat.Value = (uint8_t)HexUtilities::FromHex(code.substr(7, 2));
-	cheat.Address = HexUtilities::FromHex(code.substr(0, 6));
-	return cheat;
-}
-
-optional<InternalCheatCode> CheatManager::ConvertFromPceAddress(string code)
-{
-	static regex _validator = regex("^[a-f0-9]{6}:[a-f0-9]{2}$", std::regex_constants::icase);
-	if(!std::regex_match(code, _validator)) {
-		return std::nullopt;
-	}
-
-	InternalCheatCode cheat = {};
-	cheat.Type = CheatType::PceAddress;
-	cheat.Cpu = CpuType::Pce;
-	cheat.Value = (uint8_t)HexUtilities::FromHex(code.substr(7, 2));
-	uint32_t address = HexUtilities::FromHex(code.substr(0, 6));
-	cheat.Address = ((address & 0xFF0000) >> 3) | (address & 0x1FFF);
-	return cheat;
-}
-
-optional<InternalCheatCode> CheatManager::ConvertFromSmsGameGenie(string code)
-{
-	static regex _validator = regex("^[a-f0-9]{3}-[a-f0-9]{3}(-[a-f0-9]{3}){0,1}$", std::regex_constants::icase);
-	if(!std::regex_match(code, _validator)) {
-		return std::nullopt;
-	}
-
-	uint8_t value = (uint8_t)HexUtilities::FromHex(code.substr(0, 2));
-
-	int16_t compare = -1;
-	if(code.length() > 7) {
-		compare = (uint8_t)HexUtilities::FromHex(code.substr(8, 1) + code[10]);
-		compare = (uint8_t)(((compare >> 2) | ((compare & 0x03) << 6)) ^ 0xBA);
-	}
-
-	uint16_t address = (uint16_t)(HexUtilities::FromHex(code.substr(6, 1) + code[2] + code[4] + code[5]) ^ 0xF000);
-
-	InternalCheatCode cheat = {};
-	cheat.Type = CheatType::SmsGameGenie;
-	cheat.Cpu = CpuType::Sms;
-	cheat.Address = address;
-	cheat.Value = value;
-	cheat.Compare = compare;
-	return cheat;
-}
-
-optional<InternalCheatCode> CheatManager::ConvertFromSmsProActionReplay(string code)
-{
-	static regex _validator = regex("^[a-f0-9]{8}$", std::regex_constants::icase);
-	if(!std::regex_match(code, _validator)) {
-		return std::nullopt;
-	}
-
-	uint32_t codeValue = HexUtilities::FromHex(code);
-
-	InternalCheatCode cheat = {};
-	cheat.Type = CheatType::SmsProActionReplay;
-	cheat.Cpu = CpuType::Sms;
-	cheat.Address = (codeValue >> 8) & 0xFFFF;
-	cheat.Value = (uint8_t)(codeValue & 0xFF);
-	cheat.IsRamCode = true;
-	cheat.IsAbsoluteAddress = false;
-	return cheat;
-}
-
 vector<CheatCode> CheatManager::GetCheats()
 {
 	return _cheats;
@@ -466,7 +247,7 @@ void CheatManager::RefreshRamCheats(CpuType cpuType)
 template<CpuType cpuType>
 void CheatManager::ApplyCheat(uint32_t addr, uint8_t& value)
 {
-	if(_bankHasCheats[(int)cpuType][addr >> GetBankShift(cpuType)]) {
+	if(_bankHasCheats[(int)cpuType][addr >> 8]) {
 		auto result = _cheatsByAddress[(int)cpuType].find(addr);
 		if(result != _cheatsByAddress[(int)cpuType].end()) {
 			if(result->second.Compare == -1 || result->second.Compare == value) {
@@ -478,7 +259,3 @@ void CheatManager::ApplyCheat(uint32_t addr, uint8_t& value)
 }
 
 template void CheatManager::ApplyCheat<CpuType::Nes>(uint32_t addr, uint8_t& value);
-template void CheatManager::ApplyCheat<CpuType::Snes>(uint32_t addr, uint8_t& value);
-template void CheatManager::ApplyCheat<CpuType::Pce>(uint32_t addr, uint8_t& value);
-template void CheatManager::ApplyCheat<CpuType::Gameboy>(uint32_t addr, uint8_t& value);
-template void CheatManager::ApplyCheat<CpuType::Sms>(uint32_t addr, uint8_t& value);

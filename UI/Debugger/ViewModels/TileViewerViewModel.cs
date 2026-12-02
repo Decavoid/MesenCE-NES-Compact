@@ -56,11 +56,9 @@ namespace Mesen.Debugger.ViewModels
 		[ObservableProperty] public partial List<PictureViewerLine>? PageDelimiters { get; set; }
 
 		[ObservableProperty] public partial Enum[] AvailableMemoryTypes { get; set; } = Array.Empty<Enum>();
-		[ObservableProperty] public partial Enum[] AvailableFormats { get; set; } = Array.Empty<Enum>();
-		[ObservableProperty] public partial bool ShowFormatDropdown { get; set; }
 		[ObservableProperty] public partial bool ShowFilterDropdown { get; set; }
 
-		[ObservableProperty] public partial List<List<ConfigPreset>> ConfigPresetRows { get; set; } = new() { new(), new(), new() };
+		[ObservableProperty] public partial List<List<ConfigPreset>> ConfigPresetRows { get; set; } = new() { new(), new() };
 		[ObservableProperty] public partial List<ConfigPreset> ConfigPresets { get; set; } = new List<ConfigPreset>();
 
 		public List<object> FileMenuActions { get; } = new();
@@ -79,7 +77,7 @@ namespace Mesen.Debugger.ViewModels
 		private PixelRect _previewCropRect;
 
 		[Obsolete("For designer only")]
-		public TileViewerViewModel() : this(CpuType.Snes, new(), new(), null) { }
+		public TileViewerViewModel() : this(CpuType.Nes, new(), new(), null) { }
 
 		public TileViewerViewModel(CpuType cpuType, PictureViewer picViewer, ScrollPictureViewer scrollViewer, Window? wnd)
 		{
@@ -183,10 +181,9 @@ namespace Mesen.Debugger.ViewModels
 						}
 					}
 				},
-				new ContextMenuSeparator() { IsVisible = () => CpuType == CpuType.Nes },
+				new ContextMenuSeparator(),
 				new ContextMenuAction() {
 					ActionType = ActionType.CopyToHdPackFormat,
-					IsVisible = () => CpuType == CpuType.Nes,
 					IsEnabled = () => GetSelectedTileAddress() >= 0 && HdPackCopyHelper.IsActionAllowed(Config.Source),
 					OnClick = () => {
 						int address = GetSelectedTileAddress();
@@ -289,7 +286,7 @@ namespace Mesen.Debugger.ViewModels
 
 		private void ApplyColumnRowCountRestrictions()
 		{
-			if(Config.Layout != TileLayout.Normal || Config.Format == TileFormat.PceSpriteBpp4) {
+			if(Config.Layout != TileLayout.Normal) {
 				//Force multiple of 2 when in 8x16 or 16x16 display modes
 				Config.ColumnCount &= ~0x01;
 				Config.RowCount &= ~0x01;
@@ -303,29 +300,15 @@ namespace Mesen.Debugger.ViewModels
 
 			string selectedPreset = Config.SelectedPreset;
 
-			AvailableFormats = CpuType switch {
-				CpuType.Snes => new Enum[] { TileFormat.Bpp2, TileFormat.Bpp4, TileFormat.Bpp8, TileFormat.DirectColor, TileFormat.Mode7, TileFormat.Mode7ExtBg, TileFormat.Mode7DirectColor },
-				CpuType.Nes => new Enum[] { TileFormat.NesBpp2 },
-				CpuType.Gameboy => new Enum[] { TileFormat.Bpp2 },
-				CpuType.Pce => new Enum[] { TileFormat.Bpp4, TileFormat.PceSpriteBpp4, TileFormat.PceSpriteBpp2Sp01, TileFormat.PceSpriteBpp2Sp23, TileFormat.PceBackgroundBpp2Cg0, TileFormat.PceBackgroundBpp2Cg1 },
-				CpuType.Sms => new Enum[] { TileFormat.SmsBpp4, TileFormat.SmsSgBpp1 },
-				CpuType.Gba => new Enum[] { TileFormat.GbaBpp4, TileFormat.GbaBpp8 },
-				CpuType.Ws => new Enum[] { TileFormat.Bpp2, TileFormat.SmsBpp4, TileFormat.WsBpp4Packed },
-				_ => throw new Exception("Unsupported CPU type")
-			};
+			Config.Format = TileFormat.NesBpp2;
 
 			ConfigPresets = GetConfigPresets();
 			ConfigPresetRows = new(ConfigPresetRows); //Force UI update
 
-			if(!AvailableFormats.Contains(Config.Format)) {
-				Config.Format = (TileFormat)AvailableFormats[0];
-			}
-			ShowFormatDropdown = AvailableFormats.Length > 1;
-
 			AvailableMemoryTypes = Enum.GetValues<MemoryType>().Where(t => t.SupportsTileViewer() && DebugApi.GetMemorySize(t) > 0).Cast<Enum>().ToArray();
 			if(!AvailableMemoryTypes.Contains(Config.Source)) {
-				//Switched to another console, or game doesn't support the same memory type, etc.
-				ResetToDefaultView();
+				//The new cartridge may use different memory (e.g. CHR RAM instead of ROM).
+				ApplyPresetValues(ApplyPpuPreset(), false);
 			}
 			ShowFilterDropdown = Config.Source.SupportsCdl();
 			MaximumAddress = Math.Max(0, DebugApi.GetMemorySize(Config.Source) - 1);
@@ -338,24 +321,6 @@ namespace Mesen.Debugger.ViewModels
 				}
 				_preventPresetLoad = false;
 			});
-		}
-
-		private void ResetToDefaultView()
-		{
-			//Reset to the default view for each console (show all of VRAM)
-			Config.Source = CpuType.GetVramMemoryType();
-			Config.StartAddress = 0;
-			switch(CpuType) {
-				case CpuType.Snes:
-				case CpuType.Nes:
-				case CpuType.Gameboy:
-					ApplyPpuPreset();
-					break;
-
-				case CpuType.Pce:
-					ApplyBgPreset(0);
-					break;
-			}
 		}
 
 		public void SelectTile(MemoryType type, int address, TileFormat format, TileLayout layout, int paletteIndex)
@@ -782,103 +747,19 @@ namespace Mesen.Debugger.ViewModels
 
 		private List<ConfigPreset> GetConfigPresets()
 		{
-			ConfigPresetRows = new() { new(), new(), new() };
+			ConfigPresetRows = new() { new(), new() };
 
-			switch(CpuType) {
-				case CpuType.Snes:
-					return new() {
-						CreatePreset(0, "PPU", () => ApplyPpuPreset()),
-						CreatePreset(0, "ROM", () => ApplyPrgPreset()),
-						CreatePreset(1, "BG1", () => ApplyBgPreset(0)),
-						CreatePreset(1, "BG2", () => ApplyBgPreset(1)),
-						CreatePreset(1, "BG3", () => ApplyBgPreset(2)),
-						CreatePreset(1, "BG4", () => ApplyBgPreset(3)),
-						CreatePreset(2, "OAM1", () => ApplySpritePreset(0)),
-						CreatePreset(2, "OAM2", () => ApplySpritePreset(1)),
-					};
-
-				case CpuType.Nes:
-					return new() {
-						CreatePreset(0, "PPU", () => ApplyPpuPreset()),
-						CreatePreset(0, "CHR", () => ApplyChrPreset()),
-						CreatePreset(0, "ROM", () => ApplyPrgPreset()),
-						CreatePreset(1, "BG", () => ApplyBgPreset(0)),
-						CreatePreset(1, "OAM", () => ApplySpritePreset(0)),
-					};
-
-				case CpuType.Gameboy:
-					if(DebugApi.GetPpuState<GbPpuState>(CpuType.Gameboy).CgbEnabled) {
-						return new() {
-							CreatePreset(0, "PPU", () => ApplyPpuPreset()),
-							CreatePreset(0, "ROM", () => ApplyPrgPreset()),
-							CreatePreset(1, "BG1", () => ApplyBgPreset(0)),
-							CreatePreset(1, "BG2", () => ApplyBgPreset(1)),
-							CreatePreset(2, "OAM1", () => ApplySpritePreset(0)),
-							CreatePreset(2, "OAM2", () => ApplySpritePreset(1)),
-						};
-					} else {
-						return new() {
-							CreatePreset(0, "PPU", () => ApplyPpuPreset()),
-							CreatePreset(0, "ROM", () => ApplyPrgPreset()),
-							CreatePreset(1, "BG", () => ApplyBgPreset(0)),
-							CreatePreset(1, "OAM", () => ApplySpritePreset(0)),
-						};
-					}
-
-				case CpuType.Pce:
-					if(DebugApi.GetConsoleState<PceState>(ConsoleType.PcEngine).IsSuperGrafx) {
-						return new() {
-							CreatePreset(0, "BG1", () => ApplyBgPreset(0)),
-							CreatePreset(0, "SPR1", () => ApplySpritePreset(0)),
-							CreatePreset(1, "BG2", () => ApplyBgPreset(1)),
-							CreatePreset(1, "SPR2", () => ApplySpritePreset(1)),
-							CreatePreset(2, "ROM", () => ApplyPrgPreset()),
-						};
-					} else {
-						return new() {
-							CreatePreset(0, "BG", () => ApplyBgPreset(0)),
-							CreatePreset(0, "Sprites", () => ApplySpritePreset(0)),
-							CreatePreset(0, "ROM", () => ApplyPrgPreset()),
-						};
-					}
-
-				case CpuType.Sms:
-					return new() {
-						CreatePreset(0, "VDP", () => ApplyPpuPreset()),
-						CreatePreset(0, "ROM", () => ApplyPrgPreset())
-					};
-
-				case CpuType.Gba:
-					return new() {
-						CreatePreset(0, "VRAM", () => ApplyPpuPreset()),
-						CreatePreset(0, "ROM", () => ApplyPrgPreset()),
-						CreatePreset(1, "BG0", () => ApplyBgPreset(0)),
-						CreatePreset(1, "BG1", () => ApplyBgPreset(1)),
-						CreatePreset(1, "BG2", () => ApplyBgPreset(2)),
-						CreatePreset(1, "BG3", () => ApplyBgPreset(3)),
-						CreatePreset(2, "Sprites", () => ApplySpritePreset(0)),
-					};
-
-				case CpuType.Ws:
-					return new() {
-						CreatePreset(0, "PPU", () => ApplyPpuPreset()),
-						CreatePreset(0, "ROM", () => ApplyPrgPreset()),
-						CreatePreset(1, "Bank 0", () => ApplyBgPreset(0)),
-						CreatePreset(1, "Bank 1", () => ApplyBgPreset(1)),
-					};
-
-				default:
-					throw new Exception("Unsupported CPU type");
-			}
+			return new() {
+				CreatePreset(0, "PPU", ApplyPpuPreset),
+				CreatePreset(0, "CHR", ApplyChrPreset),
+				CreatePreset(0, "ROM", ApplyPrgPreset),
+				CreatePreset(1, "BG", ApplyBgPreset),
+				CreatePreset(1, "OAM", ApplySpritePreset),
+			};
 		}
 
-		private PresetValues? ApplyPrgPreset()
+		private PresetValues ApplyPrgPreset()
 		{
-			BaseState? state = _ppuState;
-			if(state == null) {
-				return null;
-			}
-
 			PresetValues preset = new();
 			preset.Source = CpuType.GetPrgRomMemoryType();
 			preset.StartAddress = 0;
@@ -886,12 +767,7 @@ namespace Mesen.Debugger.ViewModels
 			preset.RowCount = 32;
 			preset.Layout = TileLayout.Normal;
 
-			if(CpuType == CpuType.Ws) {
-				WsPpuState ppu = (WsPpuState)state;
-				preset.Format = ppu.Mode.ToTileFormat();
-			} else {
-				preset.Format = (TileFormat)AvailableFormats[0];
-			}
+			preset.Format = TileFormat.NesBpp2;
 
 			return preset;
 		}
@@ -908,285 +784,64 @@ namespace Mesen.Debugger.ViewModels
 			return preset;
 		}
 
-		private PresetValues? ApplyPpuPreset()
+		private PresetValues ApplyPpuPreset()
 		{
-			BaseState? state = _ppuState;
-			if(state == null) {
-				return null;
-			}
-
 			PresetValues preset = new();
 
-			switch(CpuType) {
-				case CpuType.Snes: {
-					preset.Source = MemoryType.SnesVideoRam;
-					preset.StartAddress = 0;
-					preset.ColumnCount = 16;
-					preset.RowCount = 128;
-					preset.Layout = TileLayout.Normal;
-					preset.Format = TileFormat.Bpp4;
-					break;
-				}
-
-				case CpuType.Nes: {
-					preset.Source = MemoryType.NesPpuMemory;
-					preset.StartAddress = 0;
-					preset.ColumnCount = 16;
-					preset.RowCount = 32;
-					preset.Layout = TileLayout.Normal;
-					preset.Format = TileFormat.NesBpp2;
-					break;
-				}
-
-				case CpuType.Gameboy: {
-					preset.Source = MemoryType.GbVideoRam;
-					preset.StartAddress = 0;
-					preset.ColumnCount = 16;
-					preset.RowCount = 32;
-					preset.Layout = TileLayout.Normal;
-					preset.Format = TileFormat.Bpp2;
-					break;
-				}
-
-				case CpuType.Sms: {
-					SmsVdpState vdp = (SmsVdpState)state;
-					preset.Source = MemoryType.SmsVideoRam;
-					preset.StartAddress = 0;
-					preset.ColumnCount = vdp.UseMode4 ? 16 : 32;
-					preset.RowCount = vdp.UseMode4 ? 32 : 64;
-					preset.Layout = TileLayout.Normal;
-					preset.Format = vdp.UseMode4 ? TileFormat.SmsBpp4 : TileFormat.SmsSgBpp1;
-					if(!vdp.UseMode4) {
-						preset.SelectedPalette = 1;
-					}
-					break;
-				}
-
-				case CpuType.Gba: {
-					preset.Source = MemoryType.GbaVideoRam;
-					preset.StartAddress = 0;
-					preset.ColumnCount = 16;
-					preset.RowCount = 128;
-					preset.Layout = TileLayout.Normal;
-					preset.Format = TileFormat.GbaBpp4;
-					break;
-				}
-
-				case CpuType.Ws: {
-					WsPpuState ppu = (WsPpuState)state;
-					preset.Source = MemoryType.WsWorkRam;
-					preset.StartAddress = 0;
-					preset.ColumnCount = 16;
-					preset.RowCount = 128;
-					preset.Layout = TileLayout.Normal;
-					preset.Format = ppu.Mode.ToTileFormat();
-					break;
-				}
-			}
+			preset.Source = MemoryType.NesPpuMemory;
+			preset.StartAddress = 0;
+			preset.ColumnCount = 16;
+			preset.RowCount = 32;
+			preset.Layout = TileLayout.Normal;
+			preset.Format = TileFormat.NesBpp2;
 			return preset;
 		}
 
-		private PresetValues? ApplyBgPreset(int layer)
+		private PresetValues? ApplyBgPreset()
 		{
-			BaseState? state = _ppuState;
-			if(state == null) {
+			if(_ppuState is not NesPpuState ppu) {
 				return null;
 			}
 
 			PresetValues preset = new();
 
-			switch(CpuType) {
-				case CpuType.Snes: {
-					int[,] layerBpp = new int[8, 4] { { 2, 2, 2, 2 }, { 4, 4, 2, 0 }, { 4, 4, 0, 0 }, { 8, 4, 0, 0 }, { 8, 2, 0, 0 }, { 4, 2, 0, 0 }, { 4, 0, 0, 0 }, { 8, 0, 0, 0 } };
-					SnesPpuState ppu = (SnesPpuState)state;
-					preset.Source = MemoryType.SnesVideoRam;
-					preset.ColumnCount = 16;
-					preset.RowCount = 64;
-					preset.Layout = TileLayout.Normal;
-					if(ppu.BgMode == 7) {
-						preset.Format = ppu.ExtBgEnabled ? TileFormat.Mode7ExtBg : (ppu.DirectColorMode ? TileFormat.Mode7DirectColor : TileFormat.Mode7);
-						preset.StartAddress = 0;
-						preset.SelectedPalette = 0;
-					} else {
-						preset.StartAddress = ppu.Layers[layer].ChrAddress * 2;
-						preset.Format = layerBpp[ppu.BgMode, layer] switch {
-							2 => TileFormat.Bpp2,
-							4 => TileFormat.Bpp4,
-							8 => ppu.DirectColorMode ? TileFormat.DirectColor : TileFormat.Bpp8,
-							_ => TileFormat.Bpp2
-						};
-
-						if(layerBpp[ppu.BgMode, layer] == 8 || SelectedPalette >= (layerBpp[ppu.BgMode, layer] == 2 ? 32 : 8)) {
-							preset.SelectedPalette = 0;
-						}
-					}
-					break;
-				}
-
-				case CpuType.Nes: {
-					NesPpuState ppu = (NesPpuState)state;
-					preset.Source = MemoryType.NesPpuMemory;
-					preset.StartAddress = ppu.Control.BackgroundPatternAddr;
-					preset.ColumnCount = 16;
-					preset.RowCount = 16;
-					preset.Layout = TileLayout.Normal;
-					preset.Format = TileFormat.NesBpp2;
-					if(SelectedPalette >= 4) {
-						preset.SelectedPalette = 0;
-					}
-					break;
-				}
-
-				case CpuType.Gameboy: {
-					GbPpuState ppu = (GbPpuState)state;
-					preset.Source = MemoryType.GbVideoRam;
-					preset.StartAddress = (layer == 0 ? 0 : 0x2000) | (ppu.BgTileSelect ? 0 : 0x800);
-					preset.ColumnCount = 16;
-					preset.RowCount = 16;
-					preset.Layout = TileLayout.Normal;
-					preset.Format = TileFormat.Bpp2;
-					preset.Background = ppu.CgbEnabled ? TileBackground.PaletteColor : TileBackground.Default;
-					if(!ppu.CgbEnabled || SelectedPalette > 8) {
-						preset.SelectedPalette = 0;
-					}
-					break;
-				}
-
-				case CpuType.Pce: {
-					preset.Source = layer == 0 ? MemoryType.PceVideoRam : MemoryType.PceVideoRamVdc2;
-					preset.StartAddress = 0;
-					preset.ColumnCount = 32;
-					preset.RowCount = 64;
-					preset.Layout = TileLayout.Normal;
-					preset.Format = TileFormat.Bpp4;
-					preset.Background = TileBackground.Default;
-					if(SelectedPalette >= 16) {
-						preset.SelectedPalette = 0;
-					}
-					break;
-				}
-
-				case CpuType.Gba: {
-					GbaPpuState ppu = (GbaPpuState)state;
-					preset.Source = MemoryType.GbaVideoRam;
-					preset.ColumnCount = 16;
-					preset.RowCount = 64;
-					preset.Layout = TileLayout.Normal;
-					preset.StartAddress = ppu.BgLayers[layer].TilesetAddr;
-					preset.Format = ppu.BgLayers[layer].Bpp8Mode ? TileFormat.GbaBpp8 : TileFormat.GbaBpp4;
-					if(preset.Format == TileFormat.GbaBpp8 || preset.Format == TileFormat.GbaBpp4 && preset.SelectedPalette > 16) {
-						preset.SelectedPalette = 0;
-					}
-					break;
-				}
-
-				case CpuType.Ws: {
-					WsPpuState ppu = (WsPpuState)state;
-					int bank0Addr = ppu.Mode >= WsVideoMode.Color4bpp ? 0x4000 : 0x2000;
-					int bank1Addr = ppu.Mode >= WsVideoMode.Color4bpp ? 0x8000 : (ppu.Mode == WsVideoMode.Monochrome ? 0x2000 : 0x4000);
-
-					preset.Source = MemoryType.WsWorkRam;
-					preset.StartAddress = layer == 0 ? bank0Addr : bank1Addr;
-					preset.ColumnCount = 16;
-					preset.RowCount = 128;
-					preset.Layout = TileLayout.Normal;
-					preset.Format = ppu.Mode.ToTileFormat();
-					break;
-				}
+			preset.Source = MemoryType.NesPpuMemory;
+			preset.StartAddress = ppu.Control.BackgroundPatternAddr;
+			preset.ColumnCount = 16;
+			preset.RowCount = 16;
+			preset.Layout = TileLayout.Normal;
+			preset.Format = TileFormat.NesBpp2;
+			if(SelectedPalette >= 4) {
+				preset.SelectedPalette = 0;
 			}
 
 			return preset;
 		}
 
-		private PresetValues? ApplySpritePreset(int layer)
+		private PresetValues? ApplySpritePreset()
 		{
-			BaseState? state = _ppuState;
-			if(state == null) {
+			if(_ppuState is not NesPpuState ppu) {
 				return null;
 			}
 
 			PresetValues preset = new();
 
-			switch(CpuType) {
-				case CpuType.Snes: {
-					SnesPpuState ppu = (SnesPpuState)state;
-					preset.Source = MemoryType.SnesVideoRam;
-					preset.Format = TileFormat.Bpp4;
-					preset.ColumnCount = 16;
-					preset.RowCount = 16;
-					preset.StartAddress = (ppu.OamBaseAddress + (layer == 1 ? ppu.OamAddressOffset : 0)) * 2;
-					if(SelectedPalette < 8 || SelectedPalette >= 16) {
-						preset.SelectedPalette = 8;
-					}
-					break;
-				}
-
-				case CpuType.Nes: {
-					NesPpuState ppu = (NesPpuState)state;
-					if(ppu.Control.LargeSprites) {
-						preset.StartAddress = 0;
-						preset.ColumnCount = 16;
-						preset.RowCount = 32;
-						preset.Layout = TileLayout.SingleLine8x16;
-					} else {
-						preset.StartAddress = ppu.Control.SpritePatternAddr;
-						preset.ColumnCount = 16;
-						preset.RowCount = 16;
-						preset.Layout = TileLayout.Normal;
-					}
-					preset.Source = MemoryType.NesPpuMemory;
-					if(SelectedPalette < 4 || SelectedPalette >= 8) {
-						preset.SelectedPalette = 4;
-					}
-					preset.Format = TileFormat.NesBpp2;
-					break;
-				}
-
-				case CpuType.Gameboy: {
-					GbPpuState ppu = (GbPpuState)state;
-					preset.Source = MemoryType.GbVideoRam;
-					preset.StartAddress = layer == 0 ? 0 : 0x2000;
-					preset.ColumnCount = 16;
-					preset.RowCount = 16;
-					preset.Layout = TileLayout.Normal;
-					preset.Background = TileBackground.Black;
-					preset.Format = TileFormat.Bpp2;
-					if(ppu.CgbEnabled && SelectedPalette < 8) {
-						preset.SelectedPalette = 8;
-					} else if(!ppu.CgbEnabled && SelectedPalette == 0) {
-						preset.SelectedPalette = 1;
-					}
-					break;
-				}
-
-				case CpuType.Pce: {
-					preset.Source = layer == 0 ? MemoryType.PceVideoRam : MemoryType.PceVideoRamVdc2;
-					preset.StartAddress = 0;
-					preset.ColumnCount = 32;
-					preset.RowCount = 64;
-					preset.Layout = TileLayout.Normal;
-					preset.Format = TileFormat.PceSpriteBpp4;
-					preset.Background = TileBackground.Default;
-					if(SelectedPalette < 16) {
-						preset.SelectedPalette = 16;
-					}
-					break;
-				}
-
-				case CpuType.Gba: {
-					preset.Source = MemoryType.GbaVideoRam;
-					preset.StartAddress = 0x10000;
-					preset.ColumnCount = 32;
-					preset.RowCount = 32;
-					preset.Layout = TileLayout.Normal;
-					preset.Format = TileFormat.GbaBpp4;
-					preset.Background = TileBackground.Default;
-					if(SelectedPalette < 16) {
-						preset.SelectedPalette = 16;
-					}
-					break;
-				}
+			if(ppu.Control.LargeSprites) {
+				preset.StartAddress = 0;
+				preset.ColumnCount = 16;
+				preset.RowCount = 32;
+				preset.Layout = TileLayout.SingleLine8x16;
+			} else {
+				preset.StartAddress = ppu.Control.SpritePatternAddr;
+				preset.ColumnCount = 16;
+				preset.RowCount = 16;
+				preset.Layout = TileLayout.Normal;
 			}
+			preset.Source = MemoryType.NesPpuMemory;
+			if(SelectedPalette < 4 || SelectedPalette >= 8) {
+				preset.SelectedPalette = 4;
+			}
+			preset.Format = TileFormat.NesBpp2;
 			return preset;
 		}
 	}

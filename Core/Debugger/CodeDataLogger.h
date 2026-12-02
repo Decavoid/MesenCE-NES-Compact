@@ -11,7 +11,7 @@ protected:
 	constexpr static int HeaderSize = 9; //"CDLv2" + 4-byte CRC32 value
 
 	uint8_t* _cdlData = nullptr;
-	CpuType _cpuType = CpuType::Snes;
+	CpuType _cpuType = CpuType::Nes;
 	MemoryType _memType = {};
 	uint32_t _memSize = 0;
 	uint32_t _romCrc32 = 0;

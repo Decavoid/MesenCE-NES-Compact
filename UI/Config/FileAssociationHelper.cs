@@ -14,6 +14,12 @@ namespace Mesen.Config
 {
 	class FileAssociationHelper
 	{
+		// Extensions previously associated with the multi-system release.
+		private static readonly string[] LegacyExtensions = [
+			"sfc", "smc", "swc", "fig", "bs", "spc", "gb", "gbx", "gbc", "gbs", "gba",
+			"pce", "sgx", "hes", "sms", "gg", "sg", "col", "ws", "wsc", "pc2"
+		];
+
 		static private string CreateMimeType(string mimeType, string extension, string description, List<string> mimeTypes, bool addType)
 		{
 			string baseFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "mime", "packages");
@@ -62,40 +68,16 @@ namespace Mesen.Config
 			}
 
 			List<string> mimeTypes = new List<string>();
-			CreateMimeType("x-mesen-sfc", "sfc", "SNES Rom", mimeTypes, cfg.AssociateSnesRomFiles);
-			CreateMimeType("x-mesen-smc", "smc", "SNES Rom", mimeTypes, cfg.AssociateSnesRomFiles);
-			CreateMimeType("x-mesen-swc", "swc", "SNES Rom", mimeTypes, cfg.AssociateSnesRomFiles);
-			CreateMimeType("x-mesen-fig", "fig", "SNES Rom", mimeTypes, cfg.AssociateSnesRomFiles);
-			CreateMimeType("x-mesen-bs", "bs", "BS-X Memory Pack", mimeTypes, cfg.AssociateSnesRomFiles);
-			CreateMimeType("x-mesen-spc", "spc", "SPC Sound File", mimeTypes, cfg.AssociateSnesMusicFiles);
 
 			CreateMimeType("x-mesen-nes", "nes", "NES ROM", mimeTypes, cfg.AssociateNesRomFiles);
 			CreateMimeType("x-mesen-fds", "fds", "FDS ROM", mimeTypes, cfg.AssociateNesRomFiles);
 			CreateMimeType("x-mesen-qd", "qd", "FDS ROM (QD format)", mimeTypes, cfg.AssociateNesRomFiles);
 			CreateMimeType("x-mesen-studybox", "studybox", "Studybox ROM (Famicom)", mimeTypes, cfg.AssociateNesRomFiles);
-			CreateMimeType("x-mesen-unif", "unf", "NES ROM", mimeTypes, cfg.AssociateNesRomFiles);
+			CreateMimeType("x-mesen-unf", "unf", "NES ROM", mimeTypes, cfg.AssociateNesRomFiles);
+			CreateMimeType("x-mesen-unif", "unif", "NES ROM", mimeTypes, cfg.AssociateNesRomFiles);
 
 			CreateMimeType("x-mesen-nsf", "nsf", "Nintendo Sound File", mimeTypes, cfg.AssociateNesMusicFiles);
 			CreateMimeType("x-mesen-nsfe", "nsfe", "Nintendo Sound File (extended)", mimeTypes, cfg.AssociateNesMusicFiles);
-
-			CreateMimeType("x-mesen-gb", "gb", "Game Boy ROM", mimeTypes, cfg.AssociateGbRomFiles);
-			CreateMimeType("x-mesen-gbx", "gbx", "Game Boy ROM", mimeTypes, cfg.AssociateGbRomFiles);
-			CreateMimeType("x-mesen-gbc", "gbc", "Game Boy Color ROM", mimeTypes, cfg.AssociateGbRomFiles);
-			CreateMimeType("x-mesen-gbs", "gbs", "Game Boy Sound File", mimeTypes, cfg.AssociateGbMusicFiles);
-			CreateMimeType("x-mesen-gba", "gba", "Game Boy Advance ROM", mimeTypes, cfg.AssociateGbaRomFiles);
-
-			CreateMimeType("x-mesen-pce", "pce", "PC Engine ROM", mimeTypes, cfg.AssociatePceRomFiles);
-			CreateMimeType("x-mesen-sgx", "sgx", "PC Engine SuperGrafx ROM", mimeTypes, cfg.AssociatePceRomFiles);
-			CreateMimeType("x-mesen-hes", "hes", "PC Engine Sound File", mimeTypes, cfg.AssociatePceMusicFiles);
-
-			CreateMimeType("x-mesen-sms", "sms", "Master System ROM", mimeTypes, cfg.AssociateSmsRomFiles);
-			CreateMimeType("x-mesen-gg", "gg", "Game Gear ROM", mimeTypes, cfg.AssociateGameGearRomFiles);
-			CreateMimeType("x-mesen-sg", "sg", "SG-1000 ROM", mimeTypes, cfg.AssociateSgRomFiles);
-			CreateMimeType("x-mesen-col", "col", "ColecoVision ROM", mimeTypes, cfg.AssociateCvRomFiles);
-
-			CreateMimeType("x-mesen-ws", "ws", "WonderSwan ROM", mimeTypes, cfg.AssociateWsRomFiles);
-			CreateMimeType("x-mesen-wsc", "wsc", "WonderSwan Color ROM", mimeTypes, cfg.AssociateWsRomFiles);
-			CreateMimeType("x-mesen-pc2", "pc2", "Pocket Challenge V2 ROM", mimeTypes, cfg.AssociateWsRomFiles);
 
 			//Icon used for shortcuts
 			using(FileStream file = File.Open(Path.Combine(iconFolder, "MesenIcon.png"), FileMode.OpenOrCreate, FileAccess.Write)) {
@@ -106,6 +88,11 @@ namespace Mesen.Config
 			if(!File.Exists(desktopFile)) {
 				CreateLinuxShortcutFile(desktopFile, mimeTypes);
 			} else {
+				if(File.ReadLines(desktopFile).Contains("Exec=" + Environment.ProcessPath + " %f")) {
+					foreach(string ext in LegacyExtensions) {
+						File.Delete(Path.Combine(mimeFolder, "packages", $"x-mesen-{ext}.xml"));
+					}
+				}
 				UpdateLinuxShortcutFileMimeTypes(desktopFile, mimeTypes);
 			}
 
@@ -185,62 +172,41 @@ namespace Mesen.Config
 
 		static public void UpdateWindowsFileAssociations()
 		{
-			PreferencesConfig cfg = ConfigManager.Config.Preferences;
-			FileAssociationHelper.UpdateFileAssociation("sfc", cfg.AssociateSnesRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("smc", cfg.AssociateSnesRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("swc", cfg.AssociateSnesRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("fig", cfg.AssociateSnesRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("bs", cfg.AssociateSnesRomFiles);
-
-			FileAssociationHelper.UpdateFileAssociation("spc", cfg.AssociateSnesMusicFiles);
-
-			FileAssociationHelper.UpdateFileAssociation("nes", cfg.AssociateNesRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("fds", cfg.AssociateNesRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("qd", cfg.AssociateNesRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("unf", cfg.AssociateNesRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("studybox", cfg.AssociateNesRomFiles);
-
-			FileAssociationHelper.UpdateFileAssociation("nsf", cfg.AssociateNesMusicFiles);
-			FileAssociationHelper.UpdateFileAssociation("nsfe", cfg.AssociateNesMusicFiles);
-
-			FileAssociationHelper.UpdateFileAssociation("gb", cfg.AssociateGbRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("gbx", cfg.AssociateGbRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("gbc", cfg.AssociateGbRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("gbs", cfg.AssociateGbMusicFiles);
-
-			FileAssociationHelper.UpdateFileAssociation("gba", cfg.AssociateGbaRomFiles);
-
-			FileAssociationHelper.UpdateFileAssociation("pce", cfg.AssociatePceRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("sgx", cfg.AssociatePceRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("hes", cfg.AssociatePceMusicFiles);
-
-			FileAssociationHelper.UpdateFileAssociation("sms", cfg.AssociateSmsRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("gg", cfg.AssociateGameGearRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("sg", cfg.AssociateSgRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("col", cfg.AssociateCvRomFiles);
-
-			FileAssociationHelper.UpdateFileAssociation("ws", cfg.AssociateWsRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("wsc", cfg.AssociateWsRomFiles);
-			FileAssociationHelper.UpdateFileAssociation("pc2", cfg.AssociateWsRomFiles);
-		}
-
-		static private void UpdateFileAssociation(string extension, bool associate)
-		{
-			if(!OperatingSystem.IsWindows()) {
+			if(!OperatingSystem.IsWindows() || Environment.ProcessPath is not string exePath) {
 				return;
 			}
 
-			string key = @"HKEY_CURRENT_USER\Software\Classes\." + extension;
-			if(associate) {
-				ProcessModule? mainModule = Process.GetCurrentProcess().MainModule;
-				if(mainModule != null) {
-					Registry.SetValue(@"HKEY_CURRENT_USER\Software\Classes\Mesen\shell\open\command", null, mainModule.FileName + " \"%1\"");
-					Registry.SetValue(key, null, "Mesen");
-				}
-			} else {
-				object? regKey = Registry.GetValue(key, null, "");
-				if(regKey != null && regKey.Equals("Mesen")) {
+			const string classes = @"HKEY_CURRENT_USER\Software\Classes\";
+			const string openCommand = @"\shell\open\command";
+			const string progId = "Mesen.Nes";
+			bool ownsLegacyHandler = string.Equals(
+				Registry.GetValue(classes + "Mesen" + openCommand, null, null) as string,
+				exePath + " \"%1\"",
+				StringComparison.OrdinalIgnoreCase
+			);
+
+			void SetAssociation(string extension, bool associate)
+			{
+				string key = classes + "." + extension;
+				if(associate) {
+					Registry.SetValue(key, null, progId);
+				} else if(Registry.GetValue(key, null, null) is string current && (current == progId || (ownsLegacyHandler && current == "Mesen"))) {
 					Registry.SetValue(key, null, "");
+				}
+			}
+
+			PreferencesConfig cfg = ConfigManager.Config.Preferences;
+			if(cfg.AssociateNesRomFiles || cfg.AssociateNesMusicFiles) {
+				Registry.SetValue(classes + progId + openCommand, null, "\"" + exePath + "\" \"%1\"");
+			}
+			foreach(string ext in new[] { "nes", "fds", "qd", "unf", "unif", "studybox" }) {
+				SetAssociation(ext, cfg.AssociateNesRomFiles);
+			}
+			SetAssociation("nsf", cfg.AssociateNesMusicFiles);
+			SetAssociation("nsfe", cfg.AssociateNesMusicFiles);
+			if(ownsLegacyHandler) {
+				foreach(string ext in LegacyExtensions) {
+					SetAssociation(ext, false);
 				}
 			}
 		}

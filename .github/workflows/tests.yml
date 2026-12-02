@@ -46,11 +46,11 @@ jobs:
           path: ./bin/win-x64/Release/Tests
 
       - name: Run CI Tests
-        run: ./bin/win-x64/Release/PGOHelper.exe "./bin/win-x64/Release/Tests" citests
+        run: ./bin/win-x64/Release/PGOHelper.exe "./bin/win-x64/Release/Tests/NES" citests
  
       - name: Upload screenshots for failures
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: Screenshots
-          path: ./bin/win-x64/Release/Tests/MesenHomeFolder/Screenshots/
+          path: ./bin/win-x64/Release/Tests/NES/MesenHomeFolder/Screenshots/

@@ -66,7 +66,6 @@ namespace Mesen.Windows
 				new("CSCD Codec (lsnes)", "", "GPL2+", "https://repo.or.cz/lsnes.git"),
 				new("kissfft", "", "BSD 3-clause", "https://github.com/mborgerding/kissfft"),
 				new("orfanidis_eq", "", "MIT", "https://github.com/thedrgreenthumb/orfanidis_eq"),
-				new("ELFSharp", "", "MIT", "https://github.com/konrad-kruczynski/elfsharp"),
 				new("ymfm", "", "BSD 3-clause", "https://github.com/aaronsgiles/ymfm"),
 				new("GBA Multiply Algo (zaydlang)", "", "zlib", "https://github.com/zaydlang/multiplication-algorithm/"),
 				new("librashader", "", "MPL-2.0", "https://github.com/SnowflakePowered/librashader/"),

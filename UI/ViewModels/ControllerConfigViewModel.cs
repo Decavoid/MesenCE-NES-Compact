@@ -24,7 +24,7 @@ namespace Mesen.ViewModels
 		[ObservableProperty] public partial bool ShowTurbo { get; set; } = false;
 
 		[Obsolete("For designer only")]
-		public ControllerConfigViewModel() : this(ControllerType.SnesController, new ControllerConfig(), new ControllerConfig(), 0) { }
+		public ControllerConfigViewModel() : this(ControllerType.NesController, new ControllerConfig(), new ControllerConfig(), 0) { }
 
 		public ControllerConfigViewModel(ControllerType type, ControllerConfig config, ControllerConfig originalConfig, int port)
 		{

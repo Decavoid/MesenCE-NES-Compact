@@ -29,13 +29,7 @@ void EmuSettings::CopySettings(EmuSettings& src)
 	SetAudioPlayerConfig(src._audioPlayer);
 	SetDebugConfig(src._debug);
 	SetGameConfig(src._game);
-	SetSnesConfig(src._snes);
-	SetGameboyConfig(src._gameboy);
 	SetNesConfig(src._nes);
-	SetPcEngineConfig(src._pce);
-	SetSmsConfig(src._sms);
-	SetGbaConfig(src._gba);
-	SetWsConfig(src._ws);
 
 	_shader = src._shader;
 }
@@ -49,117 +43,38 @@ void EmuSettings::Serialize(Serializer& s)
 	SV(_emulation.RunAheadFrames);
 	SV(_game.DipSwitches);
 
-	switch(_emu->GetConsoleType()) {
-		case ConsoleType::Nes:
-			SV(_nes.ConsoleType);
-			SV(_nes.RamPowerOnState);
-			SV(_nes.RandomizeMapperPowerOnState);
-			SV(_nes.RandomizeCpuPpuAlignment);
-			SV(_nes.DisableOamAddrBug);
-			SV(_nes.DisablePaletteRead);
-			SV(_nes.DisablePpu2004Reads);
-			SV(_nes.DisableGameGenieBusConflicts);
-			SV(_nes.DisablePpuReset);
-			SV(_nes.EnableOamDecay);
-			SV(_nes.EnablePpu2000ScrollGlitch);
-			SV(_nes.EnablePpu2006ScrollGlitch);
-			SV(_nes.EnablePpuOamRowCorruption);
-			SV(_nes.RestrictPpuAccessOnFirstFrame);
-			SV(_nes.EnableCpuTestMode);
-			SV(_nes.EnableDmcSampleDuplicationGlitch);
-			SV(_nes.EnablePpuSpriteEvalBug);
-			SV(_nes.PpuExtraScanlinesAfterNmi);
-			SV(_nes.PpuExtraScanlinesBeforeNmi);
-			SV(_nes.Region);
-			SV(_nes.LightDetectionRadius);
-			SV(_nes.Port1.Type);
-			SV(_nes.Port1SubPorts[0].Type);
-			SV(_nes.Port1SubPorts[1].Type);
-			SV(_nes.Port1SubPorts[2].Type);
-			SV(_nes.Port1SubPorts[3].Type);
-			SV(_nes.Port2.Type);
-			SV(_nes.ExpPort.Type);
-			SV(_nes.ExpPortSubPorts[0].Type);
-			SV(_nes.ExpPortSubPorts[1].Type);
-			SV(_nes.ExpPortSubPorts[2].Type);
-			SV(_nes.ExpPortSubPorts[3].Type);
-			break;
-
-		case ConsoleType::Snes:
-			SV(_snes.RamPowerOnState);
-			SV(_snes.EnableRandomPowerOnState);
-			SV(_snes.GsuClockSpeed);
-			SV(_snes.PpuExtraScanlinesAfterNmi);
-			SV(_snes.PpuExtraScanlinesBeforeNmi);
-			SV(_snes.Region);
-			SV(_snes.Port1.Type);
-			SV(_snes.Port1SubPorts[0].Type);
-			SV(_snes.Port1SubPorts[1].Type);
-			SV(_snes.Port1SubPorts[2].Type);
-			SV(_snes.Port1SubPorts[3].Type);
-			SV(_snes.Port2.Type);
-			SV(_snes.Port2SubPorts[0].Type);
-			SV(_snes.Port2SubPorts[1].Type);
-			SV(_snes.Port2SubPorts[2].Type);
-			SV(_snes.Port2SubPorts[3].Type);
-			SV(_snes.BsxCustomDate);
-			SV(_snes.SpcClockSpeedAdjustment);
-
-			if(_emu->GetRomInfo().Format == RomFormat::Gb) {
-				SV(_gameboy.RamPowerOnState);
-				SV(_gameboy.Controller.Type);
-				SV(_gameboy.Model);
-				SV(_gameboy.UseSgb2);
-			}
-			break;
-
-		case ConsoleType::Gameboy:
-			SV(_gameboy.RamPowerOnState);
-			SV(_gameboy.Controller.Type);
-			SV(_gameboy.LinkedController.Type);
-			SV(_gameboy.Model);
-			SV(_gameboy.UseLocalLinkCable);
-			SV(_gameboy.OverclockScanlineCount);
-			break;
-
-		case ConsoleType::PcEngine:
-			SV(_pce.RamPowerOnState);
-			SV(_pce.EnableRandomPowerOnState);
-			SV(_pce.CdRomType);
-			SV(_pce.ConsoleType);
-			SV(_pce.DisableCdRomSaveRamForHuCardGames);
-			SV(_pce.EnableCdRomForHuCardGames);
-			SV(_pce.Port1.Type);
-			SV(_pce.Port1SubPorts[0].Type);
-			SV(_pce.Port1SubPorts[1].Type);
-			SV(_pce.Port1SubPorts[2].Type);
-			SV(_pce.Port1SubPorts[3].Type);
-			SV(_pce.Port1SubPorts[4].Type);
-			break;
-
-		case ConsoleType::Sms:
-			SV(_sms.RamPowerOnState);
-			SV(_sms.Port1.Type);
-			SV(_sms.Port2.Type);
-			SV(_sms.Region);
-			SV(_sms.Revision);
-			SV(_sms.EnableFmAudio);
-			break;
-
-		case ConsoleType::Gba:
-			SV(_gba.RamPowerOnState);
-			SV(_gba.OverclockScanlineCount);
-			SV(_gba.Controller.Type);
-			break;
-
-		case ConsoleType::Ws:
-			SV(_ws.Model);
-			SV(_ws.UseBootRom);
-			break;
-
-		default:
-			throw std::runtime_error("unsupported console type");
-	}
+	SV(_nes.ConsoleType);
+	SV(_nes.RamPowerOnState);
+	SV(_nes.RandomizeMapperPowerOnState);
+	SV(_nes.RandomizeCpuPpuAlignment);
+	SV(_nes.DisableOamAddrBug);
+	SV(_nes.DisablePaletteRead);
+	SV(_nes.DisablePpu2004Reads);
+	SV(_nes.DisableGameGenieBusConflicts);
+	SV(_nes.DisablePpuReset);
+	SV(_nes.EnableOamDecay);
+	SV(_nes.EnablePpu2000ScrollGlitch);
+	SV(_nes.EnablePpu2006ScrollGlitch);
+	SV(_nes.EnablePpuOamRowCorruption);
+	SV(_nes.RestrictPpuAccessOnFirstFrame);
+	SV(_nes.EnableCpuTestMode);
+	SV(_nes.EnableDmcSampleDuplicationGlitch);
+	SV(_nes.EnablePpuSpriteEvalBug);
+	SV(_nes.PpuExtraScanlinesAfterNmi);
+	SV(_nes.PpuExtraScanlinesBeforeNmi);
+	SV(_nes.Region);
+	SV(_nes.LightDetectionRadius);
+	SV(_nes.Port1.Type);
+	SV(_nes.Port1SubPorts[0].Type);
+	SV(_nes.Port1SubPorts[1].Type);
+	SV(_nes.Port1SubPorts[2].Type);
+	SV(_nes.Port1SubPorts[3].Type);
+	SV(_nes.Port2.Type);
+	SV(_nes.ExpPort.Type);
+	SV(_nes.ExpPortSubPorts[0].Type);
+	SV(_nes.ExpPortSubPorts[1].Type);
+	SV(_nes.ExpPortSubPorts[2].Type);
+	SV(_nes.ExpPortSubPorts[3].Type);
 }
 
 uint32_t EmuSettings::GetVersion()
@@ -262,16 +177,6 @@ EmulationConfig& EmuSettings::GetEmulationConfig()
 	return _emulation;
 }
 
-void EmuSettings::SetSnesConfig(SnesConfig& config)
-{
-	_snes = config;
-}
-
-SnesConfig& EmuSettings::GetSnesConfig()
-{
-	return _snes;
-}
-
 void EmuSettings::SetNesConfig(NesConfig& config)
 {
 	_nes = config;
@@ -280,66 +185,6 @@ void EmuSettings::SetNesConfig(NesConfig& config)
 NesConfig& EmuSettings::GetNesConfig()
 {
 	return _nes;
-}
-
-void EmuSettings::SetGameboyConfig(GameboyConfig& config)
-{
-	_gameboy = config;
-}
-
-GameboyConfig& EmuSettings::GetGameboyConfig()
-{
-	return _gameboy;
-}
-
-void EmuSettings::SetGbaConfig(GbaConfig& config)
-{
-	_gba = config;
-}
-
-GbaConfig& EmuSettings::GetGbaConfig()
-{
-	return _gba;
-}
-
-void EmuSettings::SetPcEngineConfig(PcEngineConfig& config)
-{
-	_pce = config;
-}
-
-PcEngineConfig& EmuSettings::GetPcEngineConfig()
-{
-	return _pce;
-}
-
-void EmuSettings::SetSmsConfig(SmsConfig& config)
-{
-	_sms = config;
-}
-
-SmsConfig& EmuSettings::GetSmsConfig()
-{
-	return _sms;
-}
-
-void EmuSettings::SetCvConfig(CvConfig& config)
-{
-	_cv = config;
-}
-
-CvConfig& EmuSettings::GetCvConfig()
-{
-	return _cv;
-}
-
-void EmuSettings::SetWsConfig(WsConfig& config)
-{
-	_ws = config;
-}
-
-WsConfig& EmuSettings::GetWsConfig()
-{
-	return _ws;
 }
 
 void EmuSettings::SetGameConfig(GameConfig& config)
@@ -463,51 +308,13 @@ vector<KeyCombination> EmuSettings::GetShortcutSupersets(EmulatorShortcut shortc
 
 OverscanDimensions EmuSettings::GetOverscan()
 {
-	RomFormat romFormat = _emu->GetRomInfo().Format;
-	switch(romFormat) {
-		case RomFormat::Spc:
-		case RomFormat::Gbs:
-		case RomFormat::Nsf:
-		case RomFormat::PceHes:
-			//No overscan for music players
-			return OverscanDimensions {};
-
-		case RomFormat::Gb:
-			if(_emu->GetConsoleType() == ConsoleType::Snes && _emu->GetSettings()->GetGameboyConfig().HideSgbBorders) {
-				//Override overscan dimensions to hide SGB borders
-				OverscanDimensions overscan = {};
-				overscan.Top = 46;
-				overscan.Bottom = 49;
-				overscan.Left = 48;
-				overscan.Right = 48;
-				return overscan;
-			}
+	if(_emu->GetRomInfo().Format == RomFormat::Nsf) {
+		return {};
 	}
-
 	if(_game.OverrideOverscan) {
 		return _game.Overscan;
 	}
-
-	switch(_emu->GetConsoleType()) {
-		case ConsoleType::Snes: return _snes.Overscan;
-		case ConsoleType::Nes: return _emu->GetRegion() == ConsoleRegion::Ntsc ? _nes.NtscOverscan : _nes.PalOverscan;
-		case ConsoleType::PcEngine: return _pce.Overscan;
-		case ConsoleType::Sms:
-			if(romFormat == RomFormat::ColecoVision) {
-				return { 0, 0, 24, 24 };
-			} else if(romFormat == RomFormat::GameGear) {
-				return _sms.GameGearOverscan;
-			} else {
-				return _emu->GetRegion() == ConsoleRegion::Ntsc ? _sms.NtscOverscan : _sms.PalOverscan;
-			}
-
-		case ConsoleType::Gameboy:
-		case ConsoleType::Gba:
-		case ConsoleType::Ws:
-			break;
-	}
-
-	return OverscanDimensions {};
+	return _emu->GetRegion() == ConsoleRegion::Ntsc ? _nes.NtscOverscan : _nes.PalOverscan;
 }
 
 bool EmuSettings::IsFastForward()
@@ -538,13 +345,6 @@ double EmuSettings::GetAspectRatio(ConsoleRegion region, FrameInfo baseFrameSize
 
 		//For auto, ntsc and pal, these are PAR ratios, so multiply them with the base screen's aspect ratio to get the expected screen aspect ratio
 		case VideoAspectRatio::Auto:
-			if(_emu->GetConsoleType() == ConsoleType::Gameboy || _emu->GetConsoleType() == ConsoleType::Gba || _emu->GetConsoleType() == ConsoleType::Ws) {
-				//GB/GBA/WS shouldn't use NTSC/PAL aspect ratio when in auto mode
-				return screenAspectRatio;
-			} else if(_emu->GetRomInfo().Format == RomFormat::GameGear) {
-				//GG has a 6:5 PAR
-				return screenAspectRatio * (6.0 / 5.0);
-			}
 			return screenAspectRatio * ((region == ConsoleRegion::Pal || region == ConsoleRegion::Dendy) ? (11.0 / 8.0) : (8.0 / 7.0));
 
 		case VideoAspectRatio::NTSC: return screenAspectRatio * 8.0 / 7.0;
@@ -609,18 +409,9 @@ bool EmuSettings::CheckDebuggerFlag(DebuggerFlags flag)
 	return (_debuggerFlags & (uint64_t)flag) != 0;
 }
 
-bool EmuSettings::HasRandomPowerOnState(ConsoleType consoleType)
+bool EmuSettings::HasRandomPowerOnState()
 {
-	switch(consoleType) {
-		case ConsoleType::Snes: return _snes.RamPowerOnState == RamState::Random || _snes.EnableRandomPowerOnState;
-		case ConsoleType::Gameboy: return _gameboy.RamPowerOnState == RamState::Random;
-		case ConsoleType::Nes: return _nes.RamPowerOnState == RamState::Random || _nes.RandomizeCpuPpuAlignment || _nes.RandomizeMapperPowerOnState;
-		case ConsoleType::PcEngine: return _pce.RamPowerOnState == RamState::Random || _pce.EnableRandomPowerOnState;
-		case ConsoleType::Sms: return _sms.RamPowerOnState == RamState::Random;
-		case ConsoleType::Gba: return _gba.RamPowerOnState == RamState::Random;
-	}
-
-	return false;
+	return _nes.RamPowerOnState == RamState::Random || _nes.RandomizeCpuPpuAlignment || _nes.RandomizeMapperPowerOnState;
 }
 
 void EmuSettings::InitializeRam(RamState state, void* data, uint32_t length)

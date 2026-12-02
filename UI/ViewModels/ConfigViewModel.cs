@@ -14,14 +14,7 @@ namespace Mesen.ViewModels
 		[ObservableProperty] public partial PreferencesConfigViewModel? Preferences { get; set; }
 		[ObservableProperty] public partial EmulationConfigViewModel? Emulation { get; set; }
 
-		[ObservableProperty] public partial SnesConfigViewModel? Snes { get; set; }
 		[ObservableProperty] public partial NesConfigViewModel? Nes { get; set; }
-		[ObservableProperty] public partial GameboyConfigViewModel? Gameboy { get; set; }
-		[ObservableProperty] public partial GbaConfigViewModel? Gba { get; set; }
-		[ObservableProperty] public partial PceConfigViewModel? PcEngine { get; set; }
-		[ObservableProperty] public partial SmsConfigViewModel? Sms { get; set; }
-		[ObservableProperty] public partial WsConfigViewModel? Ws { get; set; }
-		[ObservableProperty] public partial OtherConsolesConfigViewModel? OtherConsoles { get; set; }
 
 		[ObservableProperty] public partial ConfigWindowTab SelectedIndex { get; set; }
 		public bool AlwaysOnTop { get; }
@@ -55,14 +48,6 @@ namespace Mesen.ViewModels
 					Nes ??= AddDisposable(new NesConfigViewModel(Preferences.Config));
 					break;
 
-				case ConfigWindowTab.Snes: Snes ??= AddDisposable(new SnesConfigViewModel()); break;
-				case ConfigWindowTab.Gameboy: Gameboy ??= AddDisposable(new GameboyConfigViewModel()); break;
-				case ConfigWindowTab.Gba: Gba ??= AddDisposable(new GbaConfigViewModel()); break;
-				case ConfigWindowTab.PcEngine: PcEngine ??= AddDisposable(new PceConfigViewModel()); break;
-				case ConfigWindowTab.Sms: Sms ??= AddDisposable(new SmsConfigViewModel()); break;
-				case ConfigWindowTab.Ws: Ws ??= AddDisposable(new WsConfigViewModel()); break;
-				case ConfigWindowTab.OtherConsoles: OtherConsoles ??= AddDisposable(new OtherConsolesConfigViewModel()); break;
-
 				case ConfigWindowTab.Preferences: Preferences ??= AddDisposable(new PreferencesConfigViewModel()); break;
 			}
 
@@ -84,12 +69,6 @@ namespace Mesen.ViewModels
 			ConfigManager.Config.Preferences = Preferences?.OriginalConfig ?? ConfigManager.Config.Preferences;
 			ConfigManager.Config.Emulation = Emulation?.OriginalConfig ?? ConfigManager.Config.Emulation;
 			ConfigManager.Config.Nes = Nes?.OriginalConfig ?? ConfigManager.Config.Nes;
-			ConfigManager.Config.Snes = Snes?.OriginalConfig ?? ConfigManager.Config.Snes;
-			ConfigManager.Config.Gameboy = Gameboy?.OriginalConfig ?? ConfigManager.Config.Gameboy;
-			ConfigManager.Config.Gba = Gba?.OriginalConfig ?? ConfigManager.Config.Gba;
-			ConfigManager.Config.PcEngine = PcEngine?.OriginalConfig ?? ConfigManager.Config.PcEngine;
-			ConfigManager.Config.Sms = Sms?.OriginalConfig ?? ConfigManager.Config.Sms;
-			ConfigManager.Config.Cv = OtherConsoles?.CvOriginalConfig ?? ConfigManager.Config.Cv;
 			ConfigManager.Config.ApplyConfig();
 			ConfigManager.Config.Save();
 		}
@@ -102,14 +81,7 @@ namespace Mesen.ViewModels
 				Video?.OriginalConfig.IsIdentical(ConfigManager.Config.Video) == false ||
 				Preferences?.OriginalConfig.IsIdentical(ConfigManager.Config.Preferences) == false ||
 				Emulation?.OriginalConfig.IsIdentical(ConfigManager.Config.Emulation) == false ||
-				Nes?.OriginalConfig.IsIdentical(ConfigManager.Config.Nes) == false ||
-				Snes?.OriginalConfig.IsIdentical(ConfigManager.Config.Snes) == false ||
-				Gameboy?.OriginalConfig.IsIdentical(ConfigManager.Config.Gameboy) == false ||
-				Gba?.OriginalConfig.IsIdentical(ConfigManager.Config.Gba) == false ||
-				PcEngine?.OriginalConfig.IsIdentical(ConfigManager.Config.PcEngine) == false ||
-				Sms?.OriginalConfig.IsIdentical(ConfigManager.Config.Sms) == false ||
-				Ws?.OriginalConfig.IsIdentical(ConfigManager.Config.Ws) == false ||
-				OtherConsoles?.CvOriginalConfig.IsIdentical(ConfigManager.Config.Cv) == false
+				Nes?.OriginalConfig.IsIdentical(ConfigManager.Config.Nes) == false
 			);
 		}
 	}
@@ -122,14 +94,7 @@ namespace Mesen.ViewModels
 		Video = 3,
 		//separator
 		Nes = 5,
-		Snes = 6,
-		Gameboy = 7,
-		Gba = 8,
-		PcEngine = 9,
-		Sms = 10,
-		Ws = 11,
-		OtherConsoles = 12,
 		//separator
-		Preferences = 14
+		Preferences = 7
 	}
 }

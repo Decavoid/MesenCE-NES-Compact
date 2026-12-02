@@ -426,24 +426,6 @@ namespace Mesen.Windows
 					break;
 				}
 
-				case ConsoleNotificationType.SufamiTurboFilePrompt: {
-					SufamiTurboFilePromptMessage msg = Marshal.PtrToStructure<SufamiTurboFilePromptMessage>(e.Parameter);
-					TaskCompletionSource tcs = new TaskCompletionSource();
-					Dispatcher.UIThread.Post(async () => {
-						if(await MesenMsgBox.Show(this, "PromptLoadSufamiTurbo", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) {
-							string? selectedFile = await FileDialogHelper.OpenFile(null, this, FileDialogHelper.SufamiTurboExt);
-							if(selectedFile != null) {
-								byte[] file = Encoding.UTF8.GetBytes(selectedFile);
-								Array.Copy(file, msg.Filename, file.Length);
-								Marshal.StructureToPtr<SufamiTurboFilePromptMessage>(msg, e.Parameter, false);
-							}
-						}
-						tcs.SetResult();
-					});
-					tcs.Task.Wait();
-					break;
-				}
-
 				case ConsoleNotificationType.BeforeGameLoad:
 					Dispatcher.UIThread.Post(() => {
 						ApplicationHelper.GetExistingWindow<HdPackBuilderWindow>()?.Close();
@@ -707,12 +689,6 @@ namespace Mesen.Windows
 				return true;
 			} else if(key == Key.F3) {
 				RomTestHelper.RunAllTests();
-				return true;
-			} else if(key == Key.F7) {
-				RomTestHelper.RunGbMicroTests();
-				return true;
-			} else if(key == Key.F8) {
-				RomTestHelper.RunGambatteTests();
 				return true;
 			} else if(key == Key.F6) {
 				//For testing purposes (to test for memory leaks)

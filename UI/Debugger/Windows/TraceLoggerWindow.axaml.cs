@@ -58,10 +58,7 @@ namespace Mesen.Debugger.Windows
 			_model.Config.SaveWindowSettings(this);
 			DebugApi.StopLogTraceToFile();
 
-			//Disable trace logging for all cpus
-			foreach(CpuType cpuType in Enum.GetValues<CpuType>()) {
-				DebugApi.SetTraceOptions(cpuType, new());
-			}
+			DebugApi.SetTraceOptions(CpuType.Nes, new());
 		}
 
 		private LocationInfo ActionLocation => _selectionHandler?.ActionLocation ?? new LocationInfo();

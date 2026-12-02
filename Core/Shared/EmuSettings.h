@@ -24,14 +24,7 @@ private:
 	GameConfig _game;
 	ShaderConfig _shader;
 
-	SnesConfig _snes;
-	GameboyConfig _gameboy;
 	NesConfig _nes;
-	PcEngineConfig _pce;
-	SmsConfig _sms;
-	CvConfig _cv;
-	GbaConfig _gba;
-	WsConfig _ws;
 
 	atomic<uint32_t> _flags;
 	atomic<uint64_t> _debuggerFlags;
@@ -78,29 +71,8 @@ public:
 	void SetEmulationConfig(EmulationConfig& config);
 	EmulationConfig& GetEmulationConfig();
 
-	void SetSnesConfig(SnesConfig& config);
-	SnesConfig& GetSnesConfig();
-
 	void SetNesConfig(NesConfig& config);
 	NesConfig& GetNesConfig();
-
-	void SetGameboyConfig(GameboyConfig& config);
-	GameboyConfig& GetGameboyConfig();
-
-	void SetGbaConfig(GbaConfig& config);
-	GbaConfig& GetGbaConfig();
-
-	void SetPcEngineConfig(PcEngineConfig& config);
-	PcEngineConfig& GetPcEngineConfig();
-
-	void SetSmsConfig(SmsConfig& config);
-	SmsConfig& GetSmsConfig();
-
-	void SetCvConfig(CvConfig& config);
-	CvConfig& GetCvConfig();
-
-	void SetWsConfig(WsConfig& config);
-	WsConfig& GetWsConfig();
 
 	void SetGameConfig(GameConfig& config);
 	GameConfig& GetGameConfig();
@@ -131,7 +103,7 @@ public:
 	void SetDebuggerFlag(DebuggerFlags flag, bool enabled);
 	bool CheckDebuggerFlag(DebuggerFlags flags);
 
-	bool HasRandomPowerOnState(ConsoleType consoleType);
+	bool HasRandomPowerOnState();
 	int GetRandomValue(int maxValue);
 	bool GetRandomBool();
 	void InitializeRam(RamState state, void* data, uint32_t length);

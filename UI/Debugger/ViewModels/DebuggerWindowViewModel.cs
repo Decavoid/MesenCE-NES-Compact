@@ -105,7 +105,7 @@ namespace Mesen.Debugger.ViewModels
 
 			Config = ConfigManager.Config.Debug.Debugger;
 
-			Options = new DebuggerOptionsViewModel(Config, CpuType);
+			Options = new DebuggerOptionsViewModel(Config);
 			Disassembly = AddDisposable(new DisassemblyViewModel(this, ConfigManager.Config.Debug, CpuType));
 			BreakpointList = AddDisposable(new BreakpointListViewModel(CpuType, this));
 			LabelList = AddDisposable(new LabelListViewModel(CpuType, this));
@@ -116,22 +116,7 @@ namespace Mesen.Debugger.ViewModels
 			}
 			CallStack = AddDisposable(new CallStackViewModel(CpuType, this));
 			WatchList = AddDisposable(new WatchListViewModel(CpuType));
-			ConsoleStatus = CpuType switch {
-				CpuType.Snes => new SnesStatusViewModel(CpuType.Snes),
-				CpuType.Spc => new SpcStatusViewModel(),
-				CpuType.NecDsp => new NecDspStatusViewModel(),
-				CpuType.Sa1 => new SnesStatusViewModel(CpuType.Sa1),
-				CpuType.Gsu => new GsuStatusViewModel(),
-				CpuType.Cx4 => new Cx4StatusViewModel(),
-				CpuType.St018 => new St018StatusViewModel(),
-				CpuType.Gameboy => new GbStatusViewModel(),
-				CpuType.Nes => new NesStatusViewModel(),
-				CpuType.Pce => new PceStatusViewModel(),
-				CpuType.Sms => new SmsStatusViewModel(),
-				CpuType.Gba => new GbaStatusViewModel(),
-				CpuType.Ws => new WsStatusViewModel(),
-				_ => null
-			};
+			ConsoleStatus = new NesStatusViewModel();
 
 			DockFactory = new DebuggerDockFactory(Config.SavedDockLayout);
 

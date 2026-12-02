@@ -29,7 +29,7 @@
 
 	<StackPanel Margin="3 0">
 		<c:OptionSection Header="{l:Translate lblDisassemblyOptions}" Margin="0">
-			<Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
+			<Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto,Auto">
 				<TextBlock VerticalAlignment="Center" Text="{l:Translate lblVerifiedData}" />
 				<c:EnumComboBox
 					Grid.Column="1"
@@ -44,33 +44,7 @@
 					SelectedItem="{Binding Config.UnidentifiedBlockDisplay}"
 				/>
 
-				<TextBlock
-					IsVisible="{Binding IsGba}"
-					Grid.Row="2"
-					VerticalAlignment="Center"
-					Text="{l:Translate lblDisassemblyMode}"
-				/>
-				<DockPanel Grid.Row="2" Grid.Column="1" IsVisible="{Binding IsGba}">
-					<Image
-						Source="/Assets/Help.png"
-						Stretch="None"
-						Margin="4 4"
-						DockPanel.Dock="Right"
-						VerticalAlignment="Top"
-						HorizontalAlignment="Right"
-						ToolTip.Tip="{l:Translate lblDisassemblyModeHint}"
-						ToolTip.ShowDelay="0"
-						ToolTip.HorizontalOffset="10"
-						ToolTip.Placement="Bottom"
-					/>
-					<c:EnumComboBox
-						Grid.Row="2"
-						Grid.Column="1"
-						SelectedItem="{Binding Config.Gba.DisassemblyMode}"
-					/>
-				</DockPanel>
-				
-				<DockPanel Grid.Row="3" Grid.ColumnSpan="2">
+				<DockPanel Grid.Row="2" Grid.ColumnSpan="2">
 					<TextBlock VerticalAlignment="Center" Text="{l:Translate lblAddressDisplay}" />
 					<c:EnumComboBox SelectedItem="{Binding Config.AddressDisplayType}" />
 				</DockPanel>
@@ -92,81 +66,10 @@
 				IsChecked="{Binding Config.UseLowerCaseDisassembly}"
 				Content="{l:Translate chkUseLowerCaseDisassembly}"
 			/>
-			<CheckBox
-				IsVisible="{Binding IsSpc}"
-				IsChecked="{Binding Config.Snes.UseAltSpcOpNames}"
-				Content="{l:Translate chkSnesUseAltSpcOpNames}"
-			/>
 		</c:OptionSection>
 
 		<c:OptionSection Header="{l:Translate lblBreakOptions}">
-			<StackPanel IsVisible="{Binding IsSnes}">
-				<CheckBox
-					IsChecked="{Binding Config.Snes.BreakOnBrk}"
-					Content="{l:Translate chkBreakOnBrk}"
-				/>
-				<CheckBox
-					IsChecked="{Binding Config.Snes.BreakOnCop}"
-					Content="{l:Translate chkBreakOnCop}"
-				/>
-				<CheckBox
-					IsChecked="{Binding Config.Snes.BreakOnWdm}"
-					Content="{l:Translate chkBreakOnWdm}"
-				/>
-				<CheckBox
-					IsChecked="{Binding Config.Snes.BreakOnStp}"
-					Content="{l:Translate chkBreakOnStp}"
-				/>
-				<Rectangle Stroke="#AAA" Height="1" StrokeThickness="1" HorizontalAlignment="Stretch" Margin="0 2" />
-				<CheckBox
-					IsChecked="{Binding Config.Snes.BreakOnInvalidPpuAccess}"
-					Content="{l:Translate chkBreakOnInvalidPpuAccess}"
-				/>
-				<CheckBox
-					IsChecked="{Binding Config.Snes.BreakOnReadDuringAutoJoy}"
-					Content="{l:Translate chkBreakOnReadDuringAutoJoy}"
-				/>
-			</StackPanel>
-			<StackPanel IsVisible="{Binding IsSpc}">
-				<CheckBox
-					IsChecked="{Binding Config.Snes.SpcBreakOnBrk}"
-					Content="{l:Translate chkBreakOnBrk}"
-				/>
-				<CheckBox
-					IsChecked="{Binding Config.Snes.SpcBreakOnStpSleep}"
-					Content="{l:Translate chkSpcBreakOnStpSleep}"
-				/>
-			</StackPanel>
-			<StackPanel IsVisible="{Binding IsGameboy}">
-				<CheckBox
-					IsChecked="{Binding Config.Gameboy.GbBreakOnInvalidOamAccess}"
-					Content="{l:Translate chkGbBreakOnInvalidOamAccess}"
-				/>
-				<CheckBox
-					IsChecked="{Binding Config.Gameboy.GbBreakOnInvalidVramAccess}"
-					Content="{l:Translate chkGbBreakOnInvalidVramAccess}"
-				/>
-				<CheckBox
-					IsChecked="{Binding Config.Gameboy.GbBreakOnDisableLcdOutsideVblank}"
-					Content="{l:Translate chkGbBreakOnDisableLcdOutsideVblank}"
-				/>
-				<CheckBox
-					IsChecked="{Binding Config.Gameboy.GbBreakOnInvalidOpCode}"
-					Content="{l:Translate chkGbBreakOnInvalidOpCode}"
-				/>
-				<CheckBox
-					IsChecked="{Binding Config.Gameboy.GbBreakOnNopLoad}"
-					Content="{l:Translate chkGbBreakOnNopLoad}"
-				/>
-				
-				<!-- not implemented -->
-				<CheckBox
-					IsVisible="False"
-					IsChecked="{Binding Config.Gameboy.GbBreakOnOamCorruption}"
-					Content="{l:Translate chkGbBreakOnOamCorruption}"
-				/>
-			</StackPanel>
-			<StackPanel IsVisible="{Binding IsNes}">
+			<StackPanel>
 				<CheckBox
 					IsChecked="{Binding Config.Nes.BreakOnBrk}"
 					Content="{l:Translate chkBreakOnBrk}"
@@ -214,47 +117,7 @@
 					Content="{l:Translate chkNesBreakOnExtOutputMode}"
 				/>
 			</StackPanel>
-			<StackPanel IsVisible="{Binding IsPce}">
-				<CheckBox
-					IsChecked="{Binding Config.Pce.BreakOnBrk}"
-					Content="{l:Translate chkBreakOnBrk}"
-				/>
-				<CheckBox
-					IsChecked="{Binding Config.Pce.BreakOnUnofficialOpCode}"
-					Content="{l:Translate chkBreakOnUnofficialOpCode}"
-				/>
-				<CheckBox
-					IsChecked="{Binding Config.Pce.BreakOnInvalidVramAddress}"
-					Content="{l:Translate chkPceBreakOnInvalidVramAddress}"
-				/>
-			</StackPanel>
-			<StackPanel IsVisible="{Binding IsSms}">
-				<CheckBox
-					IsChecked="{Binding Config.Sms.BreakOnNopLoad}"
-					Content="{l:Translate chkGbBreakOnNopLoad}"
-				/>
-			</StackPanel>
-			<StackPanel IsVisible="{Binding IsGba}">
-				<CheckBox
-					IsChecked="{Binding Config.Gba.BreakOnInvalidOpCode}"
-					Content="{l:Translate chkGbaBreakOnInvalidOpCode}"
-				/>
-				<CheckBox
-					IsChecked="{Binding Config.Gba.BreakOnNopLoad}"
-					Content="{l:Translate chkGbaBreakOnNopLoad}"
-				/>
-				<CheckBox
-					IsChecked="{Binding Config.Gba.BreakOnUnalignedMemAccess}"
-					Content="{l:Translate chkBreakOnUnalignedMemAccess}"
-				/>
-			</StackPanel>
-			<StackPanel IsVisible="{Binding IsWs}">
-				<CheckBox
-					IsChecked="{Binding Config.Ws.BreakOnUndefinedOpCode}"
-					Content="{l:Translate chkBreakOnUndefinedOpCode}"
-				/>
-			</StackPanel>
-			<Rectangle  IsVisible="{Binding HasSpecificBreakOptions}" Stroke="#AAA" Height="1" StrokeThickness="1" HorizontalAlignment="Stretch" Margin="0 2" />
+			<Rectangle Stroke="#AAA" Height="1" StrokeThickness="1" HorizontalAlignment="Stretch" Margin="0 2" />
 			<CheckBox
 				IsChecked="{Binding Config.BreakOnUninitRead}"
 				Content="{l:Translate chkBreakOnUninitRead}"
@@ -270,20 +133,6 @@
 		</c:OptionSection>
 
 		<c:OptionSection Header="{l:Translate lblMiscSettings}">
-			<CheckBox
-				IsChecked="{Binding Config.Snes.IgnoreDspReadWrites}"
-				Content="{l:Translate chkSnesIgnoreDspReadWrites}"
-				ToolTip.Tip="{l:Translate chkSnesIgnoreDspReadWritesHint}"
-			>
-				<CheckBox.IsVisible>
-					<MultiBinding Converter="{x:Static BoolConverters.Or}">
-						<MultiBinding.Bindings>
-							<Binding Path="IsSpc" />
-							<Binding Path="IsSnes" />
-						</MultiBinding.Bindings>
-					</MultiBinding>
-				</CheckBox.IsVisible>
-			</CheckBox>
 			
 			<CheckBox
 				IsChecked="{Binding Config.BringToFrontOnBreak}"

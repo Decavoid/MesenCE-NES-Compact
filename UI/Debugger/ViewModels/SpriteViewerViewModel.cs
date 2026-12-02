@@ -718,7 +718,7 @@ namespace Mesen.Debugger.ViewModels
 
 		private void UpdateFilterVisibility()
 		{
-			ShowFilter = CpuType == CpuType.Pce && DebugApi.GetConsoleState<PceState>(ConsoleType.PcEngine).IsSuperGrafx;
+			ShowFilter = false;
 		}
 
 		public void OnGameLoaded()

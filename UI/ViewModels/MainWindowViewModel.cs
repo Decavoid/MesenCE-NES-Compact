@@ -92,7 +92,7 @@ namespace Mesen.ViewModels
 
 		partial void OnRomInfoChanged(RomInfo value)
 		{
-			bool showAudioPlayer = RomInfo.Format == RomFormat.Nsf || RomInfo.Format == RomFormat.Spc || RomInfo.Format == RomFormat.Gbs || RomInfo.Format == RomFormat.PceHes;
+			bool showAudioPlayer = RomInfo.Format == RomFormat.Nsf;
 			AudioPlayer?.Dispose();
 			if(AudioPlayer == null && showAudioPlayer) {
 				AudioPlayer = new AudioPlayerViewModel();

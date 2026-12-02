@@ -24,12 +24,11 @@ namespace Mesen.Debugger.ViewModels
 {
 	public partial class EventViewerViewModel : DisposableViewModel
 	{
-		public const int HdmaChannelFlag = 0x40;
 
 		[ObservableProperty] public partial CpuType CpuType { get; set; }
 		[ObservableProperty] public partial DynamicBitmap ViewerBitmap { get; private set; }
 
-		[ObservableProperty] public partial ViewModelBase ConsoleConfig { get; set; }
+		[ObservableProperty] public partial NesEventViewerConfig ConsoleConfig { get; set; }
 		[ObservableProperty] public partial GridRowColumn? GridHighlightPoint { get; set; }
 
 		[ObservableProperty] public partial bool ShowListView { get; set; }
@@ -241,16 +240,7 @@ namespace Mesen.Debugger.ViewModels
 		[MemberNotNull(nameof(EventViewerViewModel.ConsoleConfig))]
 		private void InitForCpuType()
 		{
-			ConsoleConfig = CpuType switch {
-				CpuType.Snes => Config.SnesConfig,
-				CpuType.Nes => Config.NesConfig,
-				CpuType.Gameboy => Config.GbConfig,
-				CpuType.Pce => Config.PceConfig,
-				CpuType.Sms => Config.SmsConfig,
-				CpuType.Gba => Config.GbaConfig,
-				CpuType.Ws => Config.WsConfig,
-				_ => throw new Exception("Invalid cpu type")
-			};
+			ConsoleConfig = Config.NesConfig;
 		}
 
 		private void InitBitmap()
@@ -312,16 +302,7 @@ namespace Mesen.Debugger.ViewModels
 
 		private PixelPoint GetEventLocation(DebugEventInfo evt)
 		{
-			return CpuType switch {
-				CpuType.Snes => new PixelPoint(evt.Cycle / 2, evt.Scanline * 2),
-				CpuType.Nes => new PixelPoint(evt.Cycle * 2, (evt.Scanline + 1) * 2),
-				CpuType.Gameboy => new PixelPoint(evt.Cycle * 2, evt.Scanline * 2),
-				CpuType.Pce => new PixelPoint(evt.Cycle, evt.Scanline * 2),
-				CpuType.Sms => new PixelPoint(evt.Cycle * 2, evt.Scanline * 2),
-				CpuType.Gba => new PixelPoint(evt.Cycle, evt.Scanline * 4),
-				CpuType.Ws => new PixelPoint(evt.Cycle * 2, evt.Scanline * 2),
-				_ => throw new Exception("Invalid cpu type")
-			};
+			return new PixelPoint(evt.Cycle * 2, (evt.Scanline + 1) * 2);
 		}
 
 		public void UpdateHighlightPoint(PixelPoint p, DebugEventInfo? eventInfo)
@@ -337,54 +318,9 @@ namespace Mesen.Debugger.ViewModels
 				Height = 2
 			};
 
-			int xPos;
-			int yPos;
-			switch(CpuType) {
-				case CpuType.Snes:
-					result.X = p.X;
-					xPos = result.X * 2;
-					yPos = result.Y / 2;
-					break;
-
-				case CpuType.Nes:
-					result.X = p.X / 2 * 2;
-					xPos = result.X / 2;
-					yPos = result.Y / 2 - 1;
-					break;
-
-				case CpuType.Gameboy:
-					result.X = p.X / 2 * 2;
-					xPos = result.X / 2;
-					yPos = result.Y / 2;
-					break;
-
-				case CpuType.Pce:
-					result.X = p.X;
-					xPos = result.X;
-					yPos = result.Y / 2;
-					break;
-
-				case CpuType.Sms:
-					result.X = p.X / 2 * 2;
-					xPos = result.X / 2;
-					yPos = result.Y / 2;
-					break;
-
-				case CpuType.Gba:
-					result.X = p.X;
-					xPos = result.X;
-					yPos = result.Y / 4;
-					break;
-
-				case CpuType.Ws:
-					result.X = p.X / 2 * 2;
-					xPos = result.X / 2;
-					yPos = result.Y / 2;
-					break;
-
-				default:
-					throw new Exception("Invalid cpu type");
-			}
+			result.X = p.X / 2 * 2;
+			int xPos = result.X / 2;
+			int yPos = result.Y / 2 - 1;
 
 			result.DisplayValue = $"X: {xPos}\nY: {yPos}";
 
@@ -393,21 +329,7 @@ namespace Mesen.Debugger.ViewModels
 
 		public void UpdateConfig()
 		{
-			if(ConsoleConfig is SnesEventViewerConfig snesCfg) {
-				DebugApi.SetEventViewerConfig(CpuType, snesCfg.ToInterop());
-			} else if(ConsoleConfig is NesEventViewerConfig nesCfg) {
-				DebugApi.SetEventViewerConfig(CpuType, nesCfg.ToInterop());
-			} else if(ConsoleConfig is GbEventViewerConfig gbCfg) {
-				DebugApi.SetEventViewerConfig(CpuType, gbCfg.ToInterop());
-			} else if(ConsoleConfig is GbaEventViewerConfig gbaCfg) {
-				DebugApi.SetEventViewerConfig(CpuType, gbaCfg.ToInterop());
-			} else if(ConsoleConfig is PceEventViewerConfig pceCfg) {
-				DebugApi.SetEventViewerConfig(CpuType, pceCfg.ToInterop());
-			} else if(ConsoleConfig is SmsEventViewerConfig smsCfg) {
-				DebugApi.SetEventViewerConfig(CpuType, smsCfg.ToInterop());
-			} else if(ConsoleConfig is WsEventViewerConfig wsCfg) {
-				DebugApi.SetEventViewerConfig(CpuType, wsCfg.ToInterop());
-			}
+			DebugApi.SetEventViewerConfig(CpuType, ConsoleConfig.ToInterop());
 		}
 
 		private static PropertyInfo[] GetPublicProperties(ViewModelBase target)
@@ -476,42 +398,7 @@ namespace Mesen.Debugger.ViewModels
 			}
 
 			if(isDma) {
-				string dmaInfo = "";
-				if(cpuType == CpuType.Snes) {
-					bool indirectHdma = false;
-					bool isHdma = (evt.DmaChannel & EventViewerViewModel.HdmaChannelFlag) != 0;
-					if(isHdma) {
-						indirectHdma = evt.DmaChannelInfo.HdmaIndirectAddressing;
-						dmaInfo += "HDMA #" + (evt.DmaChannel & 0x07);
-						dmaInfo += indirectHdma ? " (indirect)" : "";
-						dmaInfo += singleLine ? " - " : Environment.NewLine;
-						dmaInfo += "Line Counter: $" + evt.DmaChannelInfo.HdmaLineCounterAndRepeat.ToString("X2");
-					} else {
-						dmaInfo += "DMA #" + (evt.DmaChannel & 0x07);
-					}
-
-					dmaInfo += singleLine ? " - " : Environment.NewLine;
-					dmaInfo += "Mode: " + evt.DmaChannelInfo.TransferMode;
-					dmaInfo += singleLine ? " - " : Environment.NewLine;
-
-					int aBusAddress;
-					if(indirectHdma) {
-						aBusAddress = (evt.DmaChannelInfo.HdmaBank << 16) | evt.DmaChannelInfo.TransferSize;
-					} else if(isHdma) {
-						aBusAddress = (evt.DmaChannelInfo.SrcBank << 16) | evt.DmaChannelInfo.HdmaTableAddress;
-					} else {
-						aBusAddress = (evt.DmaChannelInfo.SrcBank << 16) | evt.DmaChannelInfo.SrcAddress;
-					}
-
-					if(!evt.DmaChannelInfo.InvertDirection) {
-						dmaInfo += "$" + aBusAddress.ToString("X4") + " -> $" + (0x2100 | evt.DmaChannelInfo.DestAddress).ToString("X4");
-					} else {
-						dmaInfo += "$" + aBusAddress.ToString("X4") + " <- $" + (0x2100 | evt.DmaChannelInfo.DestAddress).ToString("X4");
-					}
-				} else {
-					dmaInfo = "DMA Channel #" + evt.DmaChannel;
-				}
-				details.Add(dmaInfo.Trim());
+				details.Add("DMA Channel #" + evt.DmaChannel);
 			}
 
 			if(singleLine) {

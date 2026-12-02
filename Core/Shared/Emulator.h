@@ -117,7 +117,6 @@ private:
 	bool _frameRunning = false;
 
 	RomInfo _rom;
-	ConsoleType _consoleType = {};
 	ConsoleRegion _lastRegion = ConsoleRegion::Ntsc;
 
 	ConsoleMemoryInfo _consoleMemory[DebugUtilities::GetMemoryTypeCount()] = {};
@@ -152,8 +151,7 @@ private:
 
 	double GetFrameDelay();
 
-	void TryLoadRom(VirtualFile& romFile, LoadRomResult& result, unique_ptr<IConsole>& console, bool useFileSignature);
-	template<typename T> void TryLoadRom(VirtualFile& romFile, LoadRomResult& result, unique_ptr<IConsole>& console, bool useFileSignature);
+	LoadRomResult TryLoadRom(VirtualFile& romFile, unique_ptr<IConsole>& console);
 
 	void SaveBattery();
 
@@ -308,20 +306,6 @@ public:
 	{
 		if(_internalDebugger) {
 			_internalDebugger->ProcessMemoryAccess<cpuType, memType, opType, T>(addr, value);
-		}
-	}
-
-	template<CpuType type> __forceinline void ProcessIdleCycle()
-	{
-		if(_internalDebugger) {
-			_internalDebugger->ProcessIdleCycle<type>();
-		}
-	}
-
-	template<CpuType type> __forceinline void ProcessHaltedCpu()
-	{
-		if(_internalDebugger) {
-			_internalDebugger->ProcessHaltedCpu<type>();
 		}
 	}
 

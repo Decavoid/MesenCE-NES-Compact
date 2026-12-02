@@ -351,8 +351,9 @@ int32_t SaveStateManager::GetSaveStatePreview(string saveStatePath, uint8_t* png
 			return -1;
 		}
 
-		//Skip console type field
-		stream.seekg(4, ios::cur);
+		if(ReadValue(stream) != (uint32_t)ConsoleType::Nes) {
+			return -1;
+		}
 
 		vector<uint8_t> frameData;
 		RenderedFrame frame;

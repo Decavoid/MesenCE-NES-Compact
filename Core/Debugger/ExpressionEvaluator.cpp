@@ -3,7 +3,6 @@
 #include <algorithm>
 #include "Debugger/DebugTypes.h"
 #include "Debugger/ExpressionEvaluator.h"
-#include "SNES/SnesConsole.h"
 #include "Debugger/Debugger.h"
 #include "Debugger/IDebugger.h"
 #include "Debugger/MemoryDumper.h"
@@ -58,23 +57,7 @@ EvalOperators ExpressionEvaluator::GetOperator(string token, bool unaryOperator)
 
 unordered_map<string, int64_t>* ExpressionEvaluator::GetAvailableTokens()
 {
-	switch(_cpuType) {
-		case CpuType::Snes: return &GetSnesTokens();
-		case CpuType::Spc: return &GetSpcTokens();
-		case CpuType::NecDsp: return &GetNecDspTokens();
-		case CpuType::Sa1: return &GetSnesTokens();
-		case CpuType::Gsu: return &GetGsuTokens();
-		case CpuType::Cx4: return &GetCx4Tokens();
-		case CpuType::St018: return &GetSt018Tokens();
-		case CpuType::Gameboy: return &GetGameboyTokens();
-		case CpuType::Nes: return &GetNesTokens();
-		case CpuType::Pce: return &GetPceTokens();
-		case CpuType::Sms: return &GetSmsTokens();
-		case CpuType::Gba: return &GetGbaTokens();
-		case CpuType::Ws: return &GetWsTokens();
-	}
-
-	return nullptr;
+	return &GetNesTokens();
 }
 
 bool ExpressionEvaluator::CheckSpecialTokens(string expression, size_t& pos, string& output, ExpressionData& data)
@@ -414,21 +397,7 @@ int64_t ExpressionEvaluator::Evaluate(ExpressionData& data, EvalResultType& resu
 						if(!_cpuDebugger) {
 							token = 0;
 						} else {
-							switch(_cpuType) {
-								case CpuType::Snes: token = GetSnesTokenValue(token, resultType); break;
-								case CpuType::Spc: token = GetSpcTokenValue(token, resultType); break;
-								case CpuType::NecDsp: token = GetNecDspTokenValue(token, resultType); break;
-								case CpuType::Sa1: token = GetSnesTokenValue(token, resultType); break;
-								case CpuType::Gsu: token = GetGsuTokenValue(token, resultType); break;
-								case CpuType::Cx4: token = GetCx4TokenValue(token, resultType); break;
-								case CpuType::St018: token = GetSt018TokenValue(token, resultType); break;
-								case CpuType::Gameboy: token = GetGameboyTokenValue(token, resultType); break;
-								case CpuType::Nes: token = GetNesTokenValue(token, resultType); break;
-								case CpuType::Pce: token = GetPceTokenValue(token, resultType); break;
-								case CpuType::Sms: token = GetSmsTokenValue(token, resultType); break;
-								case CpuType::Gba: token = GetGbaTokenValue(token, resultType); break;
-								case CpuType::Ws: token = GetWsTokenValue(token, resultType); break;
-							}
+							token = GetNesTokenValue(token, resultType);
 						}
 						break;
 				}
@@ -661,8 +630,7 @@ bool ExpressionEvaluator::Validate(string expression)
 
 #if _DEBUG
 	#include <assert.h>
-	#include "SNES/SnesCpuTypes.h"
-	#include "SNES/SnesPpuTypes.h"
+	#include "NES/NesTypes.h"
 void ExpressionEvaluator::RunTests()
 {
 	//Some basic unit tests to run in debug mode
@@ -691,14 +659,14 @@ void ExpressionEvaluator::RunTests()
 	test("(0 - 1 == 0 || 15 < 10", EvalResultType::Invalid, 0);
 	test("10 / 0", EvalResultType::DivideBy0, 0);
 
-	uint8_t byte4500 = _debugger->GetMemoryDumper()->GetMemoryValue(_cpuMemory, 0x4500);
-	uint16_t word4500 = _debugger->GetMemoryDumper()->GetMemoryValue16(_cpuMemory, 0x4500);
-	uint32_t dword4500 = _debugger->GetMemoryDumper()->GetMemoryValue32(_cpuMemory, 0x4500);
-	uint32_t dword4501 = _debugger->GetMemoryDumper()->GetMemoryValue32(_cpuMemory, 0x4501);
-	uint8_t indirectByte = _debugger->GetMemoryDumper()->GetMemoryValue(_cpuMemory, 0x4500 + byte4500);
+	uint8_t byte0500 = _debugger->GetMemoryDumper()->GetMemoryValue(_cpuMemory, 0x0500);
+	uint16_t word0500 = _debugger->GetMemoryDumper()->GetMemoryValue16(_cpuMemory, 0x0500);
+	uint32_t dword0500 = _debugger->GetMemoryDumper()->GetMemoryValue32(_cpuMemory, 0x0500);
+	uint32_t dword0501 = _debugger->GetMemoryDumper()->GetMemoryValue32(_cpuMemory, 0x0501);
+	uint8_t indirectByte = _debugger->GetMemoryDumper()->GetMemoryValue(_cpuMemory, 0x0500 + byte0500);
 
-	SnesCpuState& state = (SnesCpuState&)_cpuDebugger->GetState();
-	SnesPpuState ppu;
+	NesCpuState& state = (NesCpuState&)_cpuDebugger->GetState();
+	NesPpuState ppu;
 	_cpuDebugger->GetPpuState(ppu);
 
 	test("x + 5", EvalResultType::Numeric, state.X + 5);
@@ -714,8 +682,8 @@ void ExpressionEvaluator::RunTests()
 	test("(1+3*3+10)/(3+4)", EvalResultType::Numeric, 2);
 	test("(1+3*3+10)/3+4", EvalResultType::Numeric, 10);
 
-	test("{$4500}", EvalResultType::Numeric, word4500);
-	test("[$4500]", EvalResultType::Numeric, byte4500);
+	test("{$0500}", EvalResultType::Numeric, word0500);
+	test("[$0500]", EvalResultType::Numeric, byte0500);
 
 	test("[$45]3", EvalResultType::Invalid, 0);
 	test("($45)3", EvalResultType::Invalid, 0);
@@ -734,11 +702,11 @@ void ExpressionEvaluator::RunTests()
 	test("(5+5)%3", EvalResultType::Numeric, 1);
 	test("11%%10", EvalResultType::Numeric, 1); //11 modulo of 2 in binary (%10)
 
-	test("[$4500+[$4500]]", EvalResultType::Numeric, indirectByte);
-	test("-($10+[$4500])", EvalResultType::Numeric, -(0x10 + byte4500));
+	test("[$0500+[$0500]]", EvalResultType::Numeric, indirectByte);
+	test("-($10+[$0500])", EvalResultType::Numeric, -(0x10 + byte0500));
 
-	test("#$4500", EvalResultType::Numeric, dword4500);
-	test("#$4500+1", EvalResultType::Numeric, dword4500 + 1);
-	test("#($4500+1)", EvalResultType::Numeric, dword4501);
+	test("#$0500", EvalResultType::Numeric, dword0500);
+	test("#$0500+1", EvalResultType::Numeric, dword0500 + 1);
+	test("#($0500+1)", EvalResultType::Numeric, dword0501);
 }
 #endif

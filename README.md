@@ -1,6 +1,6 @@
 # Mesen Community Edition
 
-Mesen is a multi-system emulator for Windows, Linux, and macOS. It supports NES, SNES, Game Boy (GB/SGB/GBC), Game Boy Advance, PC Engine, SMS/Game Gear, and WonderSwan (WS/WSC).
+This build of Mesen emulates the NES and Famicom on Windows, Linux, and macOS.
 
 This is a community-managed fork, created to maintain and expand this emulator into the future.
 

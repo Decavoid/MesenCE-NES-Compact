@@ -235,28 +235,8 @@ void RecordedRomTest::UpdateSettings()
 {
 	EmuSettings* settings = _emu->GetSettings();
 	settings->GetEmulationConfig().RunAheadFrames = 0;
-
-	settings->GetSnesConfig().RamPowerOnState = RamState::AllZeros;
 	settings->GetNesConfig().RamPowerOnState = RamState::AllZeros;
-	settings->GetGameboyConfig().RamPowerOnState = RamState::AllZeros;
-	settings->GetPcEngineConfig().RamPowerOnState = RamState::AllZeros;
-	settings->GetSmsConfig().RamPowerOnState = RamState::AllZeros;
-	settings->GetCvConfig().RamPowerOnState = RamState::AllZeros;
-	settings->GetGbaConfig().RamPowerOnState = RamState::AllZeros;
-
-	settings->GetSnesConfig().DisableFrameSkipping = true;
-	settings->GetPcEngineConfig().DisableFrameSkipping = true;
-	settings->GetGbaConfig().DisableFrameSkipping = true;
-
-	settings->GetGbaConfig().SkipBootScreen = false;
-	settings->GetWsConfig().UseBootRom = true;
-	settings->GetWsConfig().LcdShowIcons = true;
-
 	settings->GetNesConfig().RemoveSpriteLimit = false;
-	settings->GetSnesConfig().RemoveSpriteLimit = false;
-	settings->GetGameboyConfig().RemoveSpriteLimit = false;
-	settings->GetPcEngineConfig().RemoveSpriteLimit = false;
-	settings->GetSmsConfig().RemoveSpriteLimit = false;
 }
 
 void RecordedRomTest::Stop()

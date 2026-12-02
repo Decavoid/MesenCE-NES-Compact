@@ -115,13 +115,7 @@ namespace Mesen.Interop
 		public static BaseState GetPpuState(CpuType cpuType)
 		{
 			return cpuType switch {
-				CpuType.Snes => GetPpuState<SnesPpuState>(cpuType),
 				CpuType.Nes => GetPpuState<NesPpuState>(cpuType),
-				CpuType.Gameboy => GetPpuState<GbPpuState>(cpuType),
-				CpuType.Pce => GetPpuState<PceVideoState>(cpuType),
-				CpuType.Sms => GetPpuState<SmsVdpState>(cpuType),
-				CpuType.Gba => GetPpuState<GbaPpuState>(cpuType),
-				CpuType.Ws => GetPpuState<WsPpuState>(cpuType),
 				_ => throw new Exception("Unsupported cpu type")
 			};
 		}
@@ -137,13 +131,7 @@ namespace Mesen.Interop
 		public static BaseState GetPpuToolsState(CpuType cpuType)
 		{
 			return cpuType switch {
-				CpuType.Snes => GetPpuToolsState<SnesPpuToolsState>(cpuType),
 				CpuType.Nes => GetPpuToolsState<NesPpuToolsState>(cpuType),
-				CpuType.Gameboy => GetPpuToolsState<EmptyPpuToolsState>(cpuType),
-				CpuType.Pce => GetPpuToolsState<EmptyPpuToolsState>(cpuType),
-				CpuType.Sms => GetPpuToolsState<EmptyPpuToolsState>(cpuType),
-				CpuType.Gba => GetPpuToolsState<EmptyPpuToolsState>(cpuType),
-				CpuType.Ws => GetPpuToolsState<EmptyPpuToolsState>(cpuType),
 				_ => throw new Exception("Unsupported cpu type")
 			};
 		}
@@ -403,13 +391,7 @@ namespace Mesen.Interop
 			return debugEvents;
 		}
 
-		[DllImport(DllPath)] public static extern void SetEventViewerConfig(CpuType cpuType, InteropSnesEventViewerConfig config);
 		[DllImport(DllPath)] public static extern void SetEventViewerConfig(CpuType cpuType, InteropNesEventViewerConfig config);
-		[DllImport(DllPath)] public static extern void SetEventViewerConfig(CpuType cpuType, InteropGbEventViewerConfig config);
-		[DllImport(DllPath)] public static extern void SetEventViewerConfig(CpuType cpuType, InteropGbaEventViewerConfig config);
-		[DllImport(DllPath)] public static extern void SetEventViewerConfig(CpuType cpuType, InteropPceEventViewerConfig config);
-		[DllImport(DllPath)] public static extern void SetEventViewerConfig(CpuType cpuType, InteropSmsEventViewerConfig config);
-		[DllImport(DllPath)] public static extern void SetEventViewerConfig(CpuType cpuType, InteropWsEventViewerConfig config);
 
 		[DllImport(DllPath, EntryPoint = "GetEventViewerEvent")] private static extern DebugEventInfo GetEventViewerEventWrapper(CpuType cpuType, UInt16 scanline, UInt16 cycle);
 		public static DebugEventInfo? GetEventViewerEvent(CpuType cpuType, UInt16 scanline, UInt16 cycle)
@@ -543,36 +525,12 @@ namespace Mesen.Interop
 
 		private static bool IsValidCpuState<T>(ref T state, CpuType cpuType) where T : BaseState
 		{
-			return cpuType switch {
-				CpuType.Snes => state is SnesCpuState,
-				CpuType.Spc => state is SpcState,
-				CpuType.NecDsp => state is NecDspState,
-				CpuType.Sa1 => state is SnesCpuState,
-				CpuType.Gsu => state is GsuState,
-				CpuType.Cx4 => state is Cx4State,
-				CpuType.St018 => state is ArmV3CpuState,
-				CpuType.Gameboy => state is GbCpuState,
-				CpuType.Nes => state is NesCpuState,
-				CpuType.Pce => state is PceCpuState,
-				CpuType.Sms => state is SmsCpuState,
-				CpuType.Gba => state is GbaCpuState,
-				CpuType.Ws => state is WsCpuState,
-				_ => false
-			};
+			return cpuType == CpuType.Nes && state is NesCpuState;
 		}
 
 		private static bool IsValidPpuState<T>(ref T state, CpuType cpuType) where T : BaseState
 		{
-			return cpuType.GetConsoleType() switch {
-				ConsoleType.Snes => state is SnesPpuState,
-				ConsoleType.Nes => state is NesPpuState,
-				ConsoleType.Gameboy => state is GbPpuState,
-				ConsoleType.PcEngine => state is PceVideoState,
-				ConsoleType.Sms => state is SmsVdpState,
-				ConsoleType.Gba => state is GbaPpuState,
-				ConsoleType.Ws => state is WsPpuState,
-				_ => false
-			};
+			return cpuType == CpuType.Nes && state is NesPpuState;
 		}
 
 		private static int GetStateSize(BaseState state)
@@ -802,36 +760,6 @@ namespace Mesen.Interop
 	}
 
 	[StructLayout(LayoutKind.Sequential)]
-	public class InteropSnesEventViewerConfig
-	{
-		public InteropEventViewerCategoryCfg Irq;
-		public InteropEventViewerCategoryCfg Nmi;
-		public InteropEventViewerCategoryCfg MarkedBreakpoints;
-
-		public InteropEventViewerCategoryCfg PpuRegisterReads;
-		public InteropEventViewerCategoryCfg PpuRegisterCgramWrites;
-		public InteropEventViewerCategoryCfg PpuRegisterVramWrites;
-		public InteropEventViewerCategoryCfg PpuRegisterOamWrites;
-		public InteropEventViewerCategoryCfg PpuRegisterMode7Writes;
-		public InteropEventViewerCategoryCfg PpuRegisterBgOptionWrites;
-		public InteropEventViewerCategoryCfg PpuRegisterBgScrollWrites;
-		public InteropEventViewerCategoryCfg PpuRegisterWindowWrites;
-		public InteropEventViewerCategoryCfg PpuRegisterOtherWrites;
-
-		public InteropEventViewerCategoryCfg ApuRegisterReads;
-		public InteropEventViewerCategoryCfg ApuRegisterWrites;
-		public InteropEventViewerCategoryCfg CpuRegisterReads;
-		public InteropEventViewerCategoryCfg CpuRegisterWrites;
-		public InteropEventViewerCategoryCfg WorkRamRegisterReads;
-		public InteropEventViewerCategoryCfg WorkRamRegisterWrites;
-
-		[MarshalAs(UnmanagedType.I1)] public bool ShowPreviousFrameEvents;
-
-		[MarshalAs(UnmanagedType.ByValArray, SizeConst = 8)]
-		public byte[] ShowDmaChannels = new byte[8];
-	}
-
-	[StructLayout(LayoutKind.Sequential)]
 	public class InteropNesEventViewerConfig
 	{
 		public InteropEventViewerCategoryCfg Irq;
@@ -863,196 +791,6 @@ namespace Mesen.Interop
 
 		[MarshalAs(UnmanagedType.I1)] public bool ShowPreviousFrameEvents;
 		[MarshalAs(UnmanagedType.I1)] public bool ShowNtscBorders;
-	}
-
-	[StructLayout(LayoutKind.Sequential)]
-	public class InteropGbEventViewerConfig
-	{
-		public InteropEventViewerCategoryCfg Irq;
-		public InteropEventViewerCategoryCfg MarkedBreakpoints;
-
-		public InteropEventViewerCategoryCfg PpuRegisterCgramWrites;
-		public InteropEventViewerCategoryCfg PpuRegisterVramWrites;
-		public InteropEventViewerCategoryCfg PpuRegisterOamWrites;
-		public InteropEventViewerCategoryCfg PpuRegisterBgScrollWrites;
-		public InteropEventViewerCategoryCfg PpuRegisterWindowWrites;
-		public InteropEventViewerCategoryCfg PpuRegisterOtherWrites;
-
-		public InteropEventViewerCategoryCfg PpuRegisterCgramReads;
-		public InteropEventViewerCategoryCfg PpuRegisterVramReads;
-		public InteropEventViewerCategoryCfg PpuRegisterOamReads;
-		public InteropEventViewerCategoryCfg PpuRegisterBgScrollReads;
-		public InteropEventViewerCategoryCfg PpuRegisterWindowReads;
-		public InteropEventViewerCategoryCfg PpuRegisterOtherReads;
-
-		public InteropEventViewerCategoryCfg ApuRegisterReads;
-		public InteropEventViewerCategoryCfg ApuRegisterWrites;
-
-		public InteropEventViewerCategoryCfg SerialReads;
-		public InteropEventViewerCategoryCfg SerialWrites;
-
-		public InteropEventViewerCategoryCfg TimerReads;
-		public InteropEventViewerCategoryCfg TimerWrites;
-
-		public InteropEventViewerCategoryCfg InputReads;
-		public InteropEventViewerCategoryCfg InputWrites;
-
-		public InteropEventViewerCategoryCfg OtherRegisterReads;
-		public InteropEventViewerCategoryCfg OtherRegisterWrites;
-
-		[MarshalAs(UnmanagedType.I1)] public bool ShowPreviousFrameEvents;
-	}
-
-	[StructLayout(LayoutKind.Sequential)]
-	public class InteropGbaEventViewerConfig
-	{
-		public InteropEventViewerCategoryCfg Irq;
-		public InteropEventViewerCategoryCfg MarkedBreakpoints;
-
-		public InteropEventViewerCategoryCfg PaletteReads;
-		public InteropEventViewerCategoryCfg PaletteWrites;
-		public InteropEventViewerCategoryCfg VramReads;
-		public InteropEventViewerCategoryCfg VramWrites;
-		public InteropEventViewerCategoryCfg OamReads;
-		public InteropEventViewerCategoryCfg OamWrites;
-
-		public InteropEventViewerCategoryCfg PpuRegisterBgScrollReads;
-		public InteropEventViewerCategoryCfg PpuRegisterBgScrollWrites;
-		public InteropEventViewerCategoryCfg PpuRegisterWindowReads;
-		public InteropEventViewerCategoryCfg PpuRegisterWindowWrites;
-		public InteropEventViewerCategoryCfg PpuRegisterOtherReads;
-		public InteropEventViewerCategoryCfg PpuRegisterOtherWrites;
-
-		public InteropEventViewerCategoryCfg DmaRegisterReads;
-		public InteropEventViewerCategoryCfg DmaRegisterWrites;
-
-		public InteropEventViewerCategoryCfg ApuRegisterReads;
-		public InteropEventViewerCategoryCfg ApuRegisterWrites;
-
-		public InteropEventViewerCategoryCfg SerialReads;
-		public InteropEventViewerCategoryCfg SerialWrites;
-
-		public InteropEventViewerCategoryCfg TimerReads;
-		public InteropEventViewerCategoryCfg TimerWrites;
-
-		public InteropEventViewerCategoryCfg InputReads;
-		public InteropEventViewerCategoryCfg InputWrites;
-
-		public InteropEventViewerCategoryCfg OtherRegisterReads;
-		public InteropEventViewerCategoryCfg OtherRegisterWrites;
-
-		[MarshalAs(UnmanagedType.I1)] public bool ShowPreviousFrameEvents;
-	}
-
-	[StructLayout(LayoutKind.Sequential)]
-	public class InteropPceEventViewerConfig
-	{
-		public InteropEventViewerCategoryCfg Irq;
-		public InteropEventViewerCategoryCfg MarkedBreakpoints;
-
-		public InteropEventViewerCategoryCfg VdcStatusReads;
-
-		public InteropEventViewerCategoryCfg VdcVramWrites;
-		public InteropEventViewerCategoryCfg VdcVramReads;
-
-		public InteropEventViewerCategoryCfg VdcRegSelectWrites;
-		public InteropEventViewerCategoryCfg VdcControlWrites;
-		public InteropEventViewerCategoryCfg VdcRcrWrites;
-		public InteropEventViewerCategoryCfg VdcHvConfigWrites;
-		public InteropEventViewerCategoryCfg VdcMemoryWidthWrites;
-		public InteropEventViewerCategoryCfg VdcScrollWrites;
-		public InteropEventViewerCategoryCfg VdcDmaWrites;
-
-		public InteropEventViewerCategoryCfg VceWrites;
-		public InteropEventViewerCategoryCfg VceReads;
-		public InteropEventViewerCategoryCfg PsgWrites;
-		public InteropEventViewerCategoryCfg PsgReads;
-		public InteropEventViewerCategoryCfg TimerWrites;
-		public InteropEventViewerCategoryCfg TimerReads;
-		public InteropEventViewerCategoryCfg IoWrites;
-		public InteropEventViewerCategoryCfg IoReads;
-		public InteropEventViewerCategoryCfg IrqControlWrites;
-		public InteropEventViewerCategoryCfg IrqControlReads;
-
-		public InteropEventViewerCategoryCfg CdRomWrites;
-		public InteropEventViewerCategoryCfg CdRomReads;
-		public InteropEventViewerCategoryCfg AdpcmWrites;
-		public InteropEventViewerCategoryCfg AdpcmReads;
-		public InteropEventViewerCategoryCfg ArcadeCardWrites;
-		public InteropEventViewerCategoryCfg ArcadeCardReads;
-
-		public InteropEventViewerCategoryCfg VpcWrites;
-		public InteropEventViewerCategoryCfg VpcReads;
-
-		public PceEventViewerSgxFilter SuperGrafxFilter;
-		[MarshalAs(UnmanagedType.I1)] public bool ShowPreviousFrameEvents;
-	}
-
-	[StructLayout(LayoutKind.Sequential)]
-	public class InteropSmsEventViewerConfig
-	{
-		public InteropEventViewerCategoryCfg Irq;
-		public InteropEventViewerCategoryCfg Nmi;
-		public InteropEventViewerCategoryCfg MarkedBreakpoints;
-
-		public InteropEventViewerCategoryCfg VdpPaletteWrite;
-		public InteropEventViewerCategoryCfg VdpVramWrite;
-
-		public InteropEventViewerCategoryCfg VdpVCounterRead;
-		public InteropEventViewerCategoryCfg VdpHCounterRead;
-		public InteropEventViewerCategoryCfg VdpVramRead;
-		public InteropEventViewerCategoryCfg VdpControlPortRead;
-		public InteropEventViewerCategoryCfg VdpControlPortWrite;
-
-		public InteropEventViewerCategoryCfg PsgWrite;
-		public InteropEventViewerCategoryCfg IoWrite;
-		public InteropEventViewerCategoryCfg IoRead;
-
-		public InteropEventViewerCategoryCfg MemoryControlWrite;
-
-		public InteropEventViewerCategoryCfg GameGearPortWrite;
-		public InteropEventViewerCategoryCfg GameGearPortRead;
-
-		[MarshalAs(UnmanagedType.I1)] public bool ShowPreviousFrameEvents;
-	}
-
-	[StructLayout(LayoutKind.Sequential)]
-	public class InteropWsEventViewerConfig
-	{
-		public InteropEventViewerCategoryCfg PpuPaletteRead;
-		public InteropEventViewerCategoryCfg PpuPaletteWrite;
-		public InteropEventViewerCategoryCfg PpuVramRead;
-		public InteropEventViewerCategoryCfg PpuVramWrite;
-		public InteropEventViewerCategoryCfg PpuVCounterRead;
-		public InteropEventViewerCategoryCfg PpuScrollRead;
-		public InteropEventViewerCategoryCfg PpuScrollWrite;
-		public InteropEventViewerCategoryCfg PpuWindowRead;
-		public InteropEventViewerCategoryCfg PpuWindowWrite;
-		public InteropEventViewerCategoryCfg PpuOtherRead;
-		public InteropEventViewerCategoryCfg PpuOtherWrite;
-		public InteropEventViewerCategoryCfg AudioRead;
-		public InteropEventViewerCategoryCfg AudioWrite;
-		public InteropEventViewerCategoryCfg SerialRead;
-		public InteropEventViewerCategoryCfg SerialWrite;
-		public InteropEventViewerCategoryCfg DmaRead;
-		public InteropEventViewerCategoryCfg DmaWrite;
-		public InteropEventViewerCategoryCfg InputRead;
-		public InteropEventViewerCategoryCfg InputWrite;
-		public InteropEventViewerCategoryCfg IrqRead;
-		public InteropEventViewerCategoryCfg IrqWrite;
-		public InteropEventViewerCategoryCfg TimerRead;
-		public InteropEventViewerCategoryCfg TimerWrite;
-		public InteropEventViewerCategoryCfg EepromRead;
-		public InteropEventViewerCategoryCfg EepromWrite;
-		public InteropEventViewerCategoryCfg CartRead;
-		public InteropEventViewerCategoryCfg CartWrite;
-		public InteropEventViewerCategoryCfg OtherRead;
-		public InteropEventViewerCategoryCfg OtherWrite;
-
-		public InteropEventViewerCategoryCfg Irq;
-		public InteropEventViewerCategoryCfg MarkedBreakpoints;
-
-		[MarshalAs(UnmanagedType.I1)] public bool ShowPreviousFrameEvents;
 	}
 
 	public enum TilemapBackground

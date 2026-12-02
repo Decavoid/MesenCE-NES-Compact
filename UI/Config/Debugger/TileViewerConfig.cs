@@ -12,8 +12,8 @@ namespace Mesen.Config
 
 		[ObservableProperty] public partial string SelectedPreset { get; set; } = "PPU";
 
-		[ObservableProperty] public partial MemoryType Source { get; set; }
-		[ObservableProperty] public partial TileFormat Format { get; set; } = TileFormat.Bpp4;
+		[ObservableProperty] public partial MemoryType Source { get; set; } = MemoryType.NesPpuMemory;
+		[ObservableProperty] public partial TileFormat Format { get; set; } = TileFormat.NesBpp2;
 		[ObservableProperty] public partial TileLayout Layout { get; set; } = TileLayout.Normal;
 		[ObservableProperty] public partial TileFilter Filter { get; set; } = TileFilter.None;
 		[ObservableProperty] public partial TileBackground Background { get; set; } = TileBackground.Default;

@@ -28,14 +28,8 @@
 #include "Shared/Interfaces/IBarcodeReader.h"
 #include "Shared/Interfaces/ITapeRecorder.h"
 #include "Shared/BaseControlManager.h"
-#include "SNES/SnesConsole.h"
-#include "SNES/SnesDefaultVideoFilter.h"
 #include "NES/NesConsole.h"
-#include "Gameboy/Gameboy.h"
-#include "PCE/PceConsole.h"
-#include "SMS/SmsConsole.h"
-#include "GBA/GbaConsole.h"
-#include "WS/WsConsole.h"
+#include "NES/NesDefaultVideoFilter.h"
 #include "Debugger/Debugger.h"
 #include "Debugger/BaseEventManager.h"
 #include "Debugger/DebugTypes.h"
@@ -471,11 +465,7 @@ bool Emulator::InternalLoadRom(VirtualFile romFile, VirtualFile patchFile, bool 
 	memcpy(originalConsoleMemory, _consoleMemory, sizeof(_consoleMemory));
 
 	unique_ptr<IConsole> console;
-	LoadRomResult result = LoadRomResult::UnknownType;
-
-	//Try loading the rom, give priority to file extension, then trying to check for file signatures if extension is unknown
-	TryLoadRom(romFile, result, console, false);
-	TryLoadRom(romFile, result, console, true);
+	LoadRomResult result = TryLoadRom(romFile, console);
 
 	if(result != LoadRomResult::Success) {
 		MessageManager::DisplayMessage("Error", "CouldNotLoadFile", romFile.GetFileName());
@@ -510,7 +500,7 @@ bool Emulator::InternalLoadRom(VirtualFile romFile, VirtualFile patchFile, bool 
 	_rom.Format = console->GetRomFormat();
 	_rom.DipSwitches = console->GetDipSwitchInfo();
 
-	if(_rom.Format == RomFormat::Spc || _rom.Format == RomFormat::Nsf || _rom.Format == RomFormat::Gbs || _rom.Format == RomFormat::PceHes) {
+	if(_rom.Format == RomFormat::Nsf) {
 		_audioPlayerHud.reset(new AudioPlayerHud(this));
 	} else {
 		_audioPlayerHud.reset();
@@ -596,49 +586,37 @@ void Emulator::InitConsole(unique_ptr<IConsole>& newConsole, ConsoleMemoryInfo o
 	}
 
 	_console.reset(newConsole);
-	_consoleType = _console->GetConsoleType();
 	_notificationManager->RegisterNotificationListener(_console.lock());
 }
 
-void Emulator::TryLoadRom(VirtualFile& romFile, LoadRomResult& result, unique_ptr<IConsole>& console, bool useFileSignature)
+LoadRomResult Emulator::TryLoadRom(VirtualFile& romFile, unique_ptr<IConsole>& console)
 {
-	TryLoadRom<NesConsole>(romFile, result, console, useFileSignature);
-	TryLoadRom<SnesConsole>(romFile, result, console, useFileSignature);
-	TryLoadRom<Gameboy>(romFile, result, console, useFileSignature);
-	TryLoadRom<PceConsole>(romFile, result, console, useFileSignature);
-	TryLoadRom<SmsConsole>(romFile, result, console, useFileSignature);
-	TryLoadRom<GbaConsole>(romFile, result, console, useFileSignature);
-	TryLoadRom<WsConsole>(romFile, result, console, useFileSignature);
-}
-
-template<typename T>
-void Emulator::TryLoadRom(VirtualFile& romFile, LoadRomResult& result, unique_ptr<IConsole>& console, bool useFileSignature)
-{
-	if(result == LoadRomResult::UnknownType) {
-		string romExt = romFile.GetFileExtension();
-		vector<string> extensions = T::GetSupportedExtensions();
-		if(std::find(extensions.begin(), extensions.end(), romExt) != extensions.end() || (useFileSignature && romFile.CheckFileSignature(T::GetSupportedSignatures()))) {
-			//Keep a copy of the current state of _consoleMemory
-			ConsoleMemoryInfo consoleMemory[DebugUtilities::GetMemoryTypeCount()] = {};
-			memcpy(consoleMemory, _consoleMemory, sizeof(_consoleMemory));
-
-			//Attempt to load rom with specified core
-			memset(_consoleMemory, 0, sizeof(_consoleMemory));
-
-			//Change filename for batterymanager to allow loading the correct files
-			bool hasBattery = _batteryManager->HasBattery();
-			_batteryManager->Initialize(FolderUtilities::GetFilename(romFile.GetFileName(), false));
-
-			console.reset(new T(this));
-			result = console->LoadRom(romFile);
-
-			if(result != LoadRomResult::Success) {
-				//Restore state if load fails
-				memcpy(_consoleMemory, consoleMemory, sizeof(_consoleMemory));
-				_batteryManager->Initialize(FolderUtilities::GetFilename(_rom.RomFile.GetFileName(), false), hasBattery);
-			}
-		}
+	const auto& extensions = VirtualFile::RomExtensions;
+	if(std::find(extensions.begin(), extensions.end(), romFile.GetFileExtension()) == extensions.end() && !romFile.CheckFileSignature(NesConsole::GetSupportedSignatures())) {
+		return LoadRomResult::UnknownType;
 	}
+
+	//Keep a copy of the current state of _consoleMemory
+	ConsoleMemoryInfo consoleMemory[DebugUtilities::GetMemoryTypeCount()] = {};
+	memcpy(consoleMemory, _consoleMemory, sizeof(_consoleMemory));
+
+	//Attempt to load rom with specified core
+	memset(_consoleMemory, 0, sizeof(_consoleMemory));
+
+	//Change filename for batterymanager to allow loading the correct files
+	bool hasBattery = _batteryManager->HasBattery();
+	_batteryManager->Initialize(FolderUtilities::GetFilename(romFile.GetFileName(), false));
+
+	console.reset(new NesConsole(this));
+	LoadRomResult result = console->LoadRom(romFile);
+
+	if(result != LoadRomResult::Success) {
+		//Restore state if load fails
+		memcpy(_consoleMemory, consoleMemory, sizeof(_consoleMemory));
+		_batteryManager->Initialize(FolderUtilities::GetFilename(_rom.RomFile.GetFileName(), false), hasBattery);
+	}
+
+	return result;
 }
 
 void Emulator::SaveBattery()
@@ -701,7 +679,7 @@ IConsole* Emulator::GetConsoleUnsafe()
 
 ConsoleType Emulator::GetConsoleType()
 {
-	return _consoleType;
+	return ConsoleType::Nes;
 }
 
 vector<CpuType> Emulator::GetCpuTypes()
@@ -1035,7 +1013,7 @@ DeserializeResult Emulator::Deserialize(istream& in, uint32_t fileFormatVersion,
 BaseVideoFilter* Emulator::GetVideoFilter(bool getDefaultFilter)
 {
 	shared_ptr<IConsole> console = GetConsole();
-	return console ? console->GetVideoFilter(getDefaultFilter) : new SnesDefaultVideoFilter(this);
+	return console ? console->GetVideoFilter(getDefaultFilter) : new NesDefaultVideoFilter(this);
 }
 
 void Emulator::GetScreenRotationOverride(uint32_t& rotation)
@@ -1248,9 +1226,6 @@ void Emulator::SetDebuggerDisabled(bool disabled)
 	_internalDebugger = disabled ? nullptr : _debugger.get();
 }
 
-template void Emulator::AddDebugEvent<CpuType::Snes>(DebugEventType evtType);
-template void Emulator::AddDebugEvent<CpuType::Gameboy>(DebugEventType evtType);
 template void Emulator::AddDebugEvent<CpuType::Nes>(DebugEventType evtType);
-template void Emulator::AddDebugEvent<CpuType::Pce>(DebugEventType evtType);
 
 thread_local std::thread::id Emulator::_currentThreadId = std::this_thread::get_id();

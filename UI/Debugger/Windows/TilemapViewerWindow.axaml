@@ -55,12 +55,12 @@
 					<c:EnumComboBox SelectedItem="{Binding Config.Background}" Width="100" Grid.Column="1" Grid.Row="1" />
 				</Grid>
 				<CheckBox Content="{l:Translate chkShowGrid}" IsChecked="{Binding Config.ShowGrid}" />
-				<CheckBox Content="{l:Translate chkNesShowAttributeGrid}" IsChecked="{Binding Config.NesShowAttributeGrid}" IsVisible="{Binding IsNes}" />
-				<CheckBox Content="{l:Translate chkNesShowAttributeByteGrid}" IsChecked="{Binding Config.NesShowAttributeByteGrid}" IsVisible="{Binding IsNes}" />
-				<CheckBox Content="{l:Translate chkNesShowTilemapGrid}" IsChecked="{Binding Config.NesShowTilemapGrid}" IsVisible="{Binding IsNes}" />
+				<CheckBox Content="{l:Translate chkNesShowAttributeGrid}" IsChecked="{Binding Config.NesShowAttributeGrid}" />
+				<CheckBox Content="{l:Translate chkNesShowAttributeByteGrid}" IsChecked="{Binding Config.NesShowAttributeByteGrid}" />
+				<CheckBox Content="{l:Translate chkNesShowTilemapGrid}" IsChecked="{Binding Config.NesShowTilemapGrid}" />
 				<CheckBox Content="{l:Translate chkShowScrollOverlay}" IsChecked="{Binding Config.ShowScrollOverlay}" />
 
-				<c:GroupBox Header="{l:Translate lblHighlightOptions}" Margin="0" IsVisible="{Binding IsNes}">
+				<c:GroupBox Header="{l:Translate lblHighlightOptions}" Margin="0">
 					<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
 						<TextBlock Text="{l:Translate lblTileHighlightMode}" />
 						<c:EnumComboBox Grid.Column="1" SelectedItem="{Binding Config.TileHighlightMode}" />
@@ -114,7 +114,6 @@
 			OverlayRect="{Binding ScrollOverlayRect}"
 			GridSizeX="{Binding GridSizeX}"
 			GridSizeY="{Binding GridSizeY}"
-			OverlayLines="{Binding OverlayLines}"
 		/>
 	</DockPanel>
 </Window>

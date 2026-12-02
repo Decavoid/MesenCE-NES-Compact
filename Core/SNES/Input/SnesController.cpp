@@ -41,7 +41,7 @@ void SnesController::InternalSetStateFromInput()
 			SetPressedState(Buttons::R, keyMapping.TurboR);
 		}
 
-		bool allowInvalidInput = _emu->GetConsoleType() == ConsoleType::Nes ? _emu->GetSettings()->GetNesConfig().AllowInvalidInput : _emu->GetSettings()->GetSnesConfig().AllowInvalidInput;
+		bool allowInvalidInput = _emu->GetSettings()->GetNesConfig().AllowInvalidInput;
 		if(!allowInvalidInput) {
 			//If both U+D or L+R are pressed at the same time, act as if neither is pressed
 			if(IsPressed(Buttons::Up) && IsPressed(Buttons::Down)) {

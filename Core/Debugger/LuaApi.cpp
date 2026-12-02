@@ -54,6 +54,11 @@
 #define checkinitdone() if(!_context->CheckInitDone()) { error("This function cannot be called outside a callback"); }
 #define checksavestateconditions() if(!_context->IsSaveStateAllowed()) { error("This function must be called inside an exec memory operation callback for the main CPU"); }
 
+static constexpr bool IsScriptMemoryType(MemoryType type)
+{
+	return DebugUtilities::IsNesMemory(type) || type == MemoryType::None;
+}
+
 Debugger* LuaApi::_debugger = nullptr;
 Emulator* LuaApi::_emu = nullptr;
 MemoryDumper* LuaApi::_memoryDumper = nullptr;
@@ -175,6 +180,9 @@ int LuaApi::GetLibrary(lua_State* lua)
 	lua_pushliteral(lua, "memType");
 	lua_newtable(lua);
 	for(auto& entry : magic_enum::enum_entries<MemoryType>()) {
+		if(!IsScriptMemoryType(entry.first)) {
+			continue;
+		}
 		string name = string(entry.second);
 		name[0] = ::tolower(name[0]);
 		if(DebugUtilities::IsRelativeMemory(entry.first)) {
@@ -188,7 +196,9 @@ int LuaApi::GetLibrary(lua_State* lua)
 	GenerateEnumDefinition<CallbackType>(lua, "callbackType");
 	GenerateEnumDefinition<CheatType>(lua, "cheatType");
 	GenerateEnumDefinition<AccessCounterType>(lua, "counterType");
-	GenerateEnumDefinition<CpuType>(lua, "cpuType");
+	lua_starttable(cpuType);
+	lua_pushintvalue(nes, CpuType::Nes);
+	lua_endtable();
 	GenerateEnumDefinition<ScriptDrawSurface>(lua, "drawSurface");
 	GenerateEnumDefinition<EventType>(lua, "eventType", { EventType::LastValue });
 	GenerateEnumDefinition<StepType>(lua, "stepType", { StepType::StepBack });
@@ -289,7 +299,7 @@ int LuaApi::GetMemorySize(lua_State* lua)
 {
 	LuaCallHelper l(lua);
 	MemoryType memType = (MemoryType)l.ReadInteger();
-	checkEnum(MemoryType, memType, "invalid memory type");
+	errorCond(!IsScriptMemoryType(memType), "invalid memory type");
 	l.Return(_memoryDumper->GetMemorySize(memType));
 	return l.ReturnCount();
 }
@@ -305,7 +315,7 @@ int LuaApi::ReadMemory(lua_State* lua)
 	int address = l.ReadInteger();
 	checkminparams(2);
 	errorCond(address < 0, "address must be >= 0");
-	checkEnum(MemoryType, memType, "invalid memory type");
+	errorCond(!IsScriptMemoryType(memType), "invalid memory type");
 	uint8_t value = _memoryDumper->GetMemoryValue(memType, address, disableSideEffects);
 	l.Return(returnSignedValue ? (int8_t)value : value);
 	return l.ReturnCount();
@@ -322,7 +332,7 @@ int LuaApi::WriteMemory(lua_State* lua)
 	checkparams();
 	errorCond(value > 255 || value < -128, "value out of range");
 	errorCond(address < 0, "address must be >= 0");
-	checkEnum(MemoryType, memType, "invalid memory type");
+	errorCond(!IsScriptMemoryType(memType), "invalid memory type");
 	_memoryDumper->SetMemoryValue(memType, address, value, disableSideEffects);
 	return l.ReturnCount();
 }
@@ -338,7 +348,7 @@ int LuaApi::ReadMemory16(lua_State* lua)
 	int address = l.ReadInteger();
 	checkminparams(2);
 	errorCond(address < 0, "address must be >= 0");
-	checkEnum(MemoryType, memType, "invalid memory type");
+	errorCond(!IsScriptMemoryType(memType), "invalid memory type");
 	uint16_t value = _memoryDumper->GetMemoryValue16(memType, address, disableSideEffects);
 	l.Return(returnSignedValue ? (int16_t)value : value);
 	return l.ReturnCount();
@@ -355,7 +365,7 @@ int LuaApi::ReadMemory32(lua_State* lua)
 	int address = l.ReadInteger();
 	checkminparams(2);
 	errorCond(address < 0, "address must be >= 0");
-	checkEnum(MemoryType, memType, "invalid memory type");
+	errorCond(!IsScriptMemoryType(memType), "invalid memory type");
 	uint32_t value = _memoryDumper->GetMemoryValue32(memType, address, disableSideEffects);
 	l.Return(returnSignedValue ? (int32_t)value : value);
 	return l.ReturnCount();
@@ -372,7 +382,7 @@ int LuaApi::WriteMemory16(lua_State* lua)
 	checkparams();
 	errorCond(value > 65535 || value < -32768, "value out of range");
 	errorCond(address < 0, "address must be >= 0");
-	checkEnum(MemoryType, memType, "invalid memory type");
+	errorCond(!IsScriptMemoryType(memType), "invalid memory type");
 	_memoryDumper->SetMemoryValue16(memType, address, value, disableSideEffects);
 	return l.ReturnCount();
 }
@@ -387,7 +397,7 @@ int LuaApi::WriteMemory32(lua_State* lua)
 	int address = l.ReadInteger();
 	checkparams();
 	errorCond(address < 0, "address must be >= 0");
-	checkEnum(MemoryType, memType, "invalid memory type");
+	errorCond(!IsScriptMemoryType(memType), "invalid memory type");
 	_memoryDumper->SetMemoryValue32(memType, address, value, disableSideEffects);
 	return l.ReturnCount();
 }
@@ -401,8 +411,8 @@ int LuaApi::ConvertAddress(lua_State* lua)
 	uint32_t address = l.ReadInteger();
 	checkminparams(1);
 
-	checkEnum(CpuType, cpuType, "invalid cpu type");
-	checkEnum(MemoryType, memType, "invalid memory type");
+	errorCond(cpuType != CpuType::Nes, "invalid cpu type");
+	errorCond(!IsScriptMemoryType(memType), "invalid memory type");
 	errorCond(address < 0 || address >= _memoryDumper->GetMemorySize(memType), "address is out of range");
 
 	AddressInfo src { (int32_t)address, memType };
@@ -469,8 +479,8 @@ int LuaApi::RegisterMemoryCallback(lua_State* lua)
 	errorCond(startAddr < 0, "start address must be >= 0");
 	errorCond(startAddr > (uint32_t)endAddr, "start address must be <= end address");
 	checkEnum(CallbackType, callbackType, "invalid callback type");
-	checkEnum(MemoryType, memType, "invalid memory type");
-	checkEnum(CpuType, cpuType, "invalid cpu type");
+	errorCond(!IsScriptMemoryType(memType), "invalid memory type");
+	errorCond(cpuType != CpuType::Nes, "invalid cpu type");
 	errorCond(reference == LUA_NOREF, "callback function could not be found");
 
 	_context->RegisterMemoryCallback(callbackType, startAddr, endAddr, memType, cpuType, reference);
@@ -500,8 +510,8 @@ int LuaApi::UnregisterMemoryCallback(lua_State* lua)
 	errorCond(startAddr < 0, "start address must be >= 0");
 	errorCond(startAddr > endAddr, "start address must be <= end address");
 	checkEnum(CallbackType, callbackType, "invalid callback type");
-	checkEnum(MemoryType, memType, "invalid memory type");
-	checkEnum(CpuType, cpuType, "invalid cpu type");
+	errorCond(!IsScriptMemoryType(memType), "invalid memory type");
+	errorCond(cpuType != CpuType::Nes, "invalid cpu type");
 	errorCond(reference == LUA_NOREF, "callback function could not be found");
 
 	_context->UnregisterMemoryCallback(callbackType, startAddr, endAddr, memType, cpuType, reference);
@@ -883,7 +893,7 @@ int LuaApi::Step(lua_State* lua)
 
 	errorCond(count <= 0, "count must be >= 1");
 	checkEnum(StepType, stepType, "invalid step type");
-	checkEnum(CpuType, cpuType, "invalid cpu type");
+	errorCond(cpuType != CpuType::Nes, "invalid cpu type");
 
 	_debugger->Step(cpuType, count, stepType);
 
@@ -1030,7 +1040,7 @@ int LuaApi::GetAccessCounters(lua_State* lua)
 	LuaCallHelper l(lua);
 	AccessCounterType counterType = (AccessCounterType)l.ReadInteger();
 	MemoryType memoryType = (MemoryType)l.ReadInteger();
-	checkEnum(MemoryType, memoryType, "Invalid memory type");
+	errorCond(!IsScriptMemoryType(memoryType), "Invalid memory type");
 	checkEnum(AccessCounterType, counterType, "Invalid counter type");
 	checkparams();
 
@@ -1071,7 +1081,7 @@ int LuaApi::GetCdlData(lua_State* lua)
 {
 	LuaCallHelper l(lua);
 	MemoryType memoryType = (MemoryType)l.ReadInteger();
-	checkEnum(MemoryType, memoryType, "Invalid memory type");
+	errorCond(!IsScriptMemoryType(memoryType), "Invalid memory type");
 	checkparams();
 
 	if(!_debugger->GetCdlManager()->GetCodeDataLogger(memoryType)) {
@@ -1216,7 +1226,7 @@ int LuaApi::GetCpuState(lua_State* lua)
 	LuaCallHelper l(lua);
 	l.ForceParamCount(1);
 	CpuType cpuType = (CpuType)l.ReadInteger((uint32_t)_context->GetDefaultCpuType());
-	checkEnum(CpuType, cpuType, "invalid cpu type");
+	errorCond(cpuType != CpuType::Nes, "invalid cpu type");
 
 	Serializer& s = _serializer;
 	s.Reset();
@@ -1245,7 +1255,7 @@ int LuaApi::SetCpuState(lua_State* lua)
 	l.ForceParamCount(2);
 
 	CpuType cpuType = (CpuType)l.ReadInteger((uint32_t)_context->GetDefaultCpuType());
-	checkEnum(CpuType, cpuType, "invalid cpu type");
+	errorCond(cpuType != CpuType::Nes, "invalid cpu type");
 
 	ISerializable* cpu = _debugger->GetSerializableCpu(cpuType);
 	if(cpu) {
@@ -1318,7 +1328,7 @@ int LuaApi::GetCpuCycleCount(lua_State* lua)
 	LuaCallHelper l(lua);
 	l.ForceParamCount(1);
 	CpuType cpuType = (CpuType)l.ReadInteger((uint32_t)_context->GetDefaultCpuType());
-	checkEnum(CpuType, cpuType, "invalid cpu type");
+	errorCond(cpuType != CpuType::Nes, "invalid cpu type");
 
 	IDebugger* debugger = _debugger->GetCpuDebugger(cpuType);
 	l.Return(debugger ? debugger->GetCpuCycleCount() : 0);

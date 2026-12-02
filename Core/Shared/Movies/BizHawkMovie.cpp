@@ -6,7 +6,6 @@
 #include "Utilities/StringUtilities.h"
 #include "Utilities/VirtualFile.h"
 #include "Utilities/ZipReader.h"
-#include "Utilities/magic_enum.hpp"
 
 bool BizHawkMovie::Play(VirtualFile& file)
 {
@@ -24,30 +23,18 @@ bool BizHawkMovie::Play(VirtualFile& file)
 		return false;
 	}
 
-	while(!_settingsData.eof()) {
-		string line;
-		std::getline(_settingsData, line);
+	string platform;
+	string line;
+	while(std::getline(_settingsData, line)) {
 		line = StringUtilities::Trim(line);
-
-		if(!line.empty()) {
-			if(StringUtilities::StartsWith(line, "Platform ")) {
-				string platform = line.substr(9);
-
-				if(platform == "NES") {
-					_consoleType = ConsoleType::Nes;
-				} else if(platform == "SNES") {
-					_consoleType = ConsoleType::Snes;
-				} else if(platform == "GBA") {
-					_consoleType = ConsoleType::Gba;
-				}
-			} else if(StringUtilities::StartsWith(line, "MovieVersion GBAHawk")) {
-				_isGbaHawk = true;
-			}
+		if(StringUtilities::StartsWith(line, "Platform ")) {
+			platform = line.substr(9);
+			break;
 		}
 	}
 
-	if(_consoleType != _emu->GetConsoleType()) {
-		MessageManager::DisplayMessage("Movies", "MovieIncorrectConsole", string(magic_enum::enum_name<ConsoleType>(_consoleType)));
+	if(platform != "NES") {
+		MessageManager::DisplayMessage("Movies", "MovieIncorrectConsole", platform);
 		return false;
 	}
 
@@ -56,20 +43,11 @@ bool BizHawkMovie::Play(VirtualFile& file)
 		return false;
 	}
 
-	while(inputData) {
-		string line;
-		std::getline(inputData, line);
+	while(std::getline(inputData, line)) {
 		line = StringUtilities::Trim(line);
 
 		if(line.substr(0, 1) == "|") {
-			vector<string> lineInputData = StringUtilities::Split(line.substr(1), '|');
-			if(_consoleType == ConsoleType::Snes) {
-				ConvertSnesInput(lineInputData);
-			} else if(_consoleType == ConsoleType::Gba) {
-				ConvertGbaInput(lineInputData);
-			}
-
-			_inputData.push_back(lineInputData);
+			_inputData.push_back(StringUtilities::Split(line.substr(1), '|'));
 		}
 	}
 
@@ -91,46 +69,6 @@ vector<uint8_t> BizHawkMovie::LoadBattery(string extension)
 	vector<uint8_t> batteryData;
 	_reader->ExtractFile("MovieSaveRam.bin", batteryData);
 	return batteryData;
-}
-
-void BizHawkMovie::ConvertSnesInput(vector<string>& data)
-{
-	auto convertPortData = [](string& input) {
-		if(input.size() >= 12) {
-			input = string() +
-				input[9] + input[7] + input[8] + input[6] + //ABXY
-				input[10] + input[11] + //LR
-				input[4] + input[5] + //Select + Start
-				input.substr(0, 4); //D-Pad
-		}
-	};
-
-	if(data.size() > 1) {
-		convertPortData(data[1]);
-		if(data.size() > 2) {
-			convertPortData(data[2]);
-		}
-	}
-}
-
-void BizHawkMovie::ConvertGbaInput(vector<string>& data)
-{
-	if(data.empty()) {
-		return;
-	}
-
-	if(!_isGbaHawk) {
-		//Ignore the tilt/light sensor data
-		size_t pos = data[0].find_last_of(',');
-		if(pos != string::npos) {
-			data[0] = data[0].substr(pos + 1);
-		}
-	}
-
-	if(data[0].size() >= 11) {
-		data.insert(data.begin(), data[0][10] + string("."));
-		data[1] = data[1].substr(0, 10);
-	}
 }
 
 bool BizHawkMovie::ApplySettings(istream& settingsData)

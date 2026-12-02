@@ -22,7 +22,6 @@
 #include "Core/Debugger/ITraceLogger.h"
 #include "Core/Debugger/TraceLogFileSaver.h"
 #include "Core/Debugger/FrozenAddressManager.h"
-#include "Core/Gameboy/GbTypes.h"
 #include "Utilities/StringUtilities.h"
 
 extern unique_ptr<Emulator> _emu;
@@ -401,12 +400,12 @@ extern "C"
 
 	DllExport int32_t __stdcall GetTilePixel(AddressInfo tileAddress, TileFormat format, int32_t x, int32_t y)
 	{
-		return WithTool(int32_t, GetPpuTools(DebugUtilities::ToCpuType(tileAddress.Type)), GetTilePixel(tileAddress, format, x, y));
+		return WithTool(int32_t, GetPpuTools(CpuType::Nes), GetTilePixel(tileAddress, format, x, y));
 	}
 
 	DllExport void __stdcall SetTilePixel(AddressInfo tileAddress, TileFormat format, int32_t x, int32_t y, int32_t color)
 	{
-		WithToolVoid(GetPpuTools(DebugUtilities::ToCpuType(tileAddress.Type)), SetTilePixel(tileAddress, format, x, y, color));
+		WithToolVoid(GetPpuTools(CpuType::Nes), SetTilePixel(tileAddress, format, x, y, color));
 	}
 
 	DllExport void __stdcall SetViewerUpdateTiming(uint32_t viewerId, uint16_t scanline, uint16_t cycle, CpuType cpuType)

@@ -79,11 +79,7 @@ namespace Mesen.Utilities
 				case EmulatorShortcut.SetScale10x: _mainWindow.SetScale(10); break;
 
 				case EmulatorShortcut.ToggleBgLayer1: ToggleVideoLayer(VideoLayer.Bg1); break;
-				case EmulatorShortcut.ToggleBgLayer2: ToggleVideoLayer(VideoLayer.Bg2); break;
-				case EmulatorShortcut.ToggleBgLayer3: ToggleVideoLayer(VideoLayer.Bg3); break;
-				case EmulatorShortcut.ToggleBgLayer4: ToggleVideoLayer(VideoLayer.Bg4); break;
 				case EmulatorShortcut.ToggleSprites1: ToggleVideoLayer(VideoLayer.Sprite1); break;
-				case EmulatorShortcut.ToggleSprites2: ToggleVideoLayer(VideoLayer.Sprite2); break;
 				case EmulatorShortcut.EnableAllLayers: EnableAllLayers(); break;
 
 				case EmulatorShortcut.ResetLagCounter: InputApi.ResetLagCounter(); break;
@@ -248,83 +244,7 @@ namespace Mesen.Utilities
 		enum VideoLayer
 		{
 			Bg1,
-			Bg2,
-			Bg3,
-			Bg4,
 			Sprite1,
-			Sprite2,
-		}
-
-		private (Func<bool>? get, Action<bool>? set) GetFlagSetterGetter(VideoLayer layer)
-		{
-			switch(MainWindowViewModel.Instance.RomInfo.ConsoleType) {
-				case ConsoleType.Snes:
-					switch(layer) {
-						case VideoLayer.Bg1: return (() => ConfigManager.Config.Snes.HideBgLayer1, (val) => ConfigManager.Config.Snes.HideBgLayer1 = val);
-						case VideoLayer.Bg2: return (() => ConfigManager.Config.Snes.HideBgLayer2, (val) => ConfigManager.Config.Snes.HideBgLayer2 = val);
-						case VideoLayer.Bg3: return (() => ConfigManager.Config.Snes.HideBgLayer3, (val) => ConfigManager.Config.Snes.HideBgLayer3 = val);
-						case VideoLayer.Bg4: return (() => ConfigManager.Config.Snes.HideBgLayer4, (val) => ConfigManager.Config.Snes.HideBgLayer4 = val);
-						case VideoLayer.Sprite1: return (() => ConfigManager.Config.Snes.HideSprites, (val) => ConfigManager.Config.Snes.HideSprites = val);
-					}
-					break;
-
-				case ConsoleType.Nes:
-					switch(layer) {
-						case VideoLayer.Bg1: return (() => ConfigManager.Config.Nes.DisableBackground, (val) => ConfigManager.Config.Nes.DisableBackground = val);
-						case VideoLayer.Sprite1: return (() => ConfigManager.Config.Nes.DisableSprites, (val) => ConfigManager.Config.Nes.DisableSprites = val);
-					}
-					break;
-
-				case ConsoleType.Gameboy:
-					switch(layer) {
-						case VideoLayer.Bg1: return (() => ConfigManager.Config.Gameboy.DisableBackground, (val) => ConfigManager.Config.Gameboy.DisableBackground = val);
-						case VideoLayer.Sprite1: return (() => ConfigManager.Config.Gameboy.DisableSprites, (val) => ConfigManager.Config.Gameboy.DisableSprites = val);
-					}
-					break;
-
-				case ConsoleType.Gba:
-					switch(layer) {
-						case VideoLayer.Bg1: return (() => ConfigManager.Config.Gba.HideBgLayer1, (val) => ConfigManager.Config.Gba.HideBgLayer1 = val);
-						case VideoLayer.Bg2: return (() => ConfigManager.Config.Gba.HideBgLayer2, (val) => ConfigManager.Config.Gba.HideBgLayer2 = val);
-						case VideoLayer.Bg3: return (() => ConfigManager.Config.Gba.HideBgLayer3, (val) => ConfigManager.Config.Gba.HideBgLayer3 = val);
-						case VideoLayer.Bg4: return (() => ConfigManager.Config.Gba.HideBgLayer4, (val) => ConfigManager.Config.Gba.HideBgLayer4 = val);
-						case VideoLayer.Sprite1: return (() => ConfigManager.Config.Gba.DisableSprites, (val) => ConfigManager.Config.Gba.DisableSprites = val);
-					}
-					break;
-
-				case ConsoleType.PcEngine:
-					switch(layer) {
-						case VideoLayer.Bg1: return (() => ConfigManager.Config.PcEngine.DisableBackground, (val) => ConfigManager.Config.PcEngine.DisableBackground = val);
-						case VideoLayer.Bg2: return (() => ConfigManager.Config.PcEngine.DisableBackgroundVdc2, (val) => ConfigManager.Config.PcEngine.DisableBackgroundVdc2 = val);
-						case VideoLayer.Sprite1: return (() => ConfigManager.Config.PcEngine.DisableSprites, (val) => ConfigManager.Config.PcEngine.DisableSprites = val);
-						case VideoLayer.Sprite2: return (() => ConfigManager.Config.PcEngine.DisableSpritesVdc2, (val) => ConfigManager.Config.PcEngine.DisableSpritesVdc2 = val);
-					}
-					break;
-
-				case ConsoleType.Sms:
-					if(MainWindowViewModel.Instance.RomInfo.Format == RomFormat.ColecoVision) {
-						switch(layer) {
-							case VideoLayer.Bg1: return (() => ConfigManager.Config.Cv.DisableBackground, (val) => ConfigManager.Config.Cv.DisableBackground = val);
-							case VideoLayer.Sprite1: return (() => ConfigManager.Config.Cv.DisableSprites, (val) => ConfigManager.Config.Cv.DisableSprites = val);
-						}
-					} else {
-						switch(layer) {
-							case VideoLayer.Bg1: return (() => ConfigManager.Config.Sms.DisableBackground, (val) => ConfigManager.Config.Sms.DisableBackground = val);
-							case VideoLayer.Sprite1: return (() => ConfigManager.Config.Sms.DisableSprites, (val) => ConfigManager.Config.Sms.DisableSprites = val);
-						}
-					}
-					break;
-
-				case ConsoleType.Ws:
-					switch(layer) {
-						case VideoLayer.Bg1: return (() => ConfigManager.Config.Ws.HideBgLayer1, (val) => ConfigManager.Config.Ws.HideBgLayer1 = val);
-						case VideoLayer.Bg2: return (() => ConfigManager.Config.Ws.HideBgLayer2, (val) => ConfigManager.Config.Ws.HideBgLayer2 = val);
-						case VideoLayer.Sprite1: return (() => ConfigManager.Config.Ws.DisableSprites, (val) => ConfigManager.Config.Ws.DisableSprites = val);
-					}
-					break;
-			}
-
-			return (null, null);
 		}
 
 		private void ToggleVideoLayer(VideoLayer layer)
@@ -333,53 +253,25 @@ namespace Mesen.Utilities
 				return;
 			}
 
-			(Func<bool>? get, Action<bool>? set) = GetFlagSetterGetter(layer);
-			if(get != null && set != null) {
-				set(!get());
-				DisplayMessageHelper.DisplayMessage("Debug", ResourceHelper.GetMessage(get() ? "VideoLayerDisabled" : "VideoLayerEnabled", ResourceHelper.GetEnumText(layer)));
-				UpdateAllCoreConfig();
+			NesConfig config = ConfigManager.Config.Nes;
+			bool disabled;
+			if(layer == VideoLayer.Bg1) {
+				config.DisableBackground = !config.DisableBackground;
+				disabled = config.DisableBackground;
+			} else {
+				config.DisableSprites = !config.DisableSprites;
+				disabled = config.DisableSprites;
 			}
+			DisplayMessageHelper.DisplayMessage("Debug", ResourceHelper.GetMessage(disabled ? "VideoLayerDisabled" : "VideoLayerEnabled", ResourceHelper.GetEnumText(layer)));
+			config.ApplyConfig();
 		}
 
 		private void EnableAllLayers()
 		{
-			ConfigManager.Config.Snes.HideBgLayer1 = false;
-			ConfigManager.Config.Snes.HideBgLayer2 = false;
-			ConfigManager.Config.Snes.HideBgLayer3 = false;
-			ConfigManager.Config.Snes.HideBgLayer4 = false;
-			ConfigManager.Config.Snes.HideSprites = false;
 			ConfigManager.Config.Nes.DisableBackground = false;
 			ConfigManager.Config.Nes.DisableSprites = false;
-			ConfigManager.Config.Gameboy.DisableBackground = false;
-			ConfigManager.Config.Gameboy.DisableSprites = false;
-			ConfigManager.Config.Gba.HideBgLayer1 = false;
-			ConfigManager.Config.Gba.HideBgLayer2 = false;
-			ConfigManager.Config.Gba.HideBgLayer3 = false;
-			ConfigManager.Config.Gba.HideBgLayer4 = false;
-			ConfigManager.Config.Gba.DisableSprites = false;
-			ConfigManager.Config.PcEngine.DisableBackground = false;
-			ConfigManager.Config.PcEngine.DisableBackgroundVdc2 = false;
-			ConfigManager.Config.PcEngine.DisableSprites = false;
-			ConfigManager.Config.PcEngine.DisableSpritesVdc2 = false;
-			ConfigManager.Config.Sms.DisableBackground = false;
-			ConfigManager.Config.Sms.DisableSprites = false;
-			ConfigManager.Config.Ws.HideBgLayer1 = false;
-			ConfigManager.Config.Ws.HideBgLayer2 = false;
-			ConfigManager.Config.Ws.DisableSprites = false;
-			UpdateAllCoreConfig();
-			DisplayMessageHelper.DisplayMessage("Debug", ResourceHelper.GetMessage("AllLayersEnabled"));
-		}
-
-		private void UpdateAllCoreConfig()
-		{
-			ConfigManager.Config.Snes.ApplyConfig();
 			ConfigManager.Config.Nes.ApplyConfig();
-			ConfigManager.Config.Gameboy.ApplyConfig();
-			ConfigManager.Config.Gba.ApplyConfig();
-			ConfigManager.Config.PcEngine.ApplyConfig();
-			ConfigManager.Config.Sms.ApplyConfig();
-			ConfigManager.Config.Cv.ApplyConfig();
-			ConfigManager.Config.Ws.ApplyConfig();
+			DisplayMessageHelper.DisplayMessage("Debug", ResourceHelper.GetMessage("AllLayersEnabled"));
 		}
 
 		private void SetEmulationSpeed(uint emulationSpeed)

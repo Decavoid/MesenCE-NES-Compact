@@ -153,5 +153,4 @@ namespace Mesen.Config
 	}
 
 	public enum SnesSuperScopeButtons { Fire, Cursor, Turbo, Pause };
-	public enum SnesNttDataKeypadButtons { Num0, Num1, Num2, Num3, Num4, Num5, Num6, Num7, Num8, Num9, Star, Pound, Period, C, EndComunication };
 }

@@ -245,7 +245,6 @@ namespace Mesen.Config
 		public static string ShaderFolder { get { return GetFolder(Path.Combine(ConfigManager.HomeFolder, "Shaders"), null, false); } }
 		public static string ShaderConfigFolder { get { return GetFolder(Path.Combine(ConfigManager.HomeFolder, "ShaderConfig"), null, false); } }
 		public static string GameConfigFolder { get { return GetFolder(Path.Combine(ConfigManager.HomeFolder, "GameConfig"), null, false); } }
-		public static string SatellaviewFolder { get { return GetFolder(Path.Combine(ConfigManager.HomeFolder, "Satellaview"), null, false); } }
 
 		public static string DebuggerFolder { get { return GetFolder(Path.Combine(ConfigManager.HomeFolder, "Debugger"), null, false); } }
 		public static string FirmwareFolder { get { return GetFolder(Path.Combine(ConfigManager.HomeFolder, "Firmware"), null, false); } }
