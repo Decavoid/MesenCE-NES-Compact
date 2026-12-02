@@ -48,8 +48,8 @@ class DependencyHelper
 						}
 
 						FileInfo fileInfo = new(path);
-						if(fileInfo.LastWriteTime != entry.LastWriteTime || fileInfo.Length != entry.Length) {
-							entry.ExtractToFile(path, true);
+						if(fileInfo.LastWriteTime != entry.LastWriteTime || fileInfo.Length != ExpandedLength(entry)) {
+							ExtractEntry(entry, path);
 						}
 					} else {
 						string? folderName = Path.GetDirectoryName(path);
@@ -57,12 +57,42 @@ class DependencyHelper
 							//Create any missing directory (e.g Satellaview)
 							Directory.CreateDirectory(folderName);
 						}
-						entry.ExtractToFile(path, true);
+						ExtractEntry(entry, path);
 					}
 				} catch {
 
 				}
 			}
+		}
+	}
+
+	private static bool IsBrotli(ZipArchiveEntry entry) => entry.Comment.StartsWith("br:", StringComparison.Ordinal);
+
+	private static long ExpandedLength(ZipArchiveEntry entry) => IsBrotli(entry)
+		? long.Parse(entry.Comment.AsSpan(3), System.Globalization.CultureInfo.InvariantCulture)
+		: entry.Length;
+
+	private static Stream OpenEntry(ZipArchiveEntry entry) => IsBrotli(entry)
+		? new BrotliStream(entry.Open(), CompressionMode.Decompress)
+		: entry.Open();
+
+	private static void ExtractEntry(ZipArchiveEntry entry, string path)
+	{
+		if(!IsBrotli(entry)) {
+			entry.ExtractToFile(path, true);
+			return;
+		}
+
+		string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+		try {
+			using(Stream input = OpenEntry(entry))
+			using(FileStream output = new(temporaryPath, FileMode.CreateNew)) {
+				input.CopyTo(output);
+			}
+			File.SetLastWriteTimeUtc(temporaryPath, entry.LastWriteTime.UtcDateTime);
+			File.Move(temporaryPath, path, true);
+		} finally {
+			File.Delete(temporaryPath);
 		}
 	}
 
@@ -73,7 +103,7 @@ class DependencyHelper
 			using ZipArchive zip = new(depStream);
 			foreach(ZipArchiveEntry entry in zip.Entries) {
 				if(entry.Name == filename) {
-					using Stream entryStream = entry.Open();
+					using Stream entryStream = OpenEntry(entry);
 					using StreamReader reader = new StreamReader(entryStream);
 					return reader.ReadToEnd();
 				}

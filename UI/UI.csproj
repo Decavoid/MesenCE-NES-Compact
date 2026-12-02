@@ -36,6 +36,13 @@
 	<PropertyGroup Condition="'$(RuntimeIdentifier)'=='osx-x64' Or '$(RuntimeIdentifier)'=='osx-arm64' Or '$(RuntimeIdentifier)'=='linux-x64' Or '$(RuntimeIdentifier)'=='linux-arm64'">
 		<SolutionDir>..</SolutionDir>
 	</PropertyGroup>
+	<PropertyGroup Condition="'$(CompactWindows)'=='true' And '$(RuntimeIdentifier)'=='win-x64'">
+		<OptimizeUi>true</OptimizeUi>
+		<PublishSingleFile>true</PublishSingleFile>
+		<PublishAot>false</PublishAot>
+		<SolutionDir Condition="'$(SolutionDir)'=='' Or '$(SolutionDir)'=='*Undefined*'">$(MSBuildProjectDirectory)\..</SolutionDir>
+		<_CompactDependenciesDir>$(BaseIntermediateOutputPath)$(Configuration)\$(TargetFramework)\$(RuntimeIdentifier)\compact</_CompactDependenciesDir>
+	</PropertyGroup>
 	<PropertyGroup Condition="'$(Configuration)'=='Debug'">
     <OutputPath>$(SolutionDir)\bin\$(RuntimeIdentifier)\Debug\</OutputPath>
   </PropertyGroup>
@@ -47,6 +54,7 @@
 	<PropertyGroup Condition="'$(OptimizeUi)'=='true'">
 		<Optimize>true</Optimize>
 		<DefineConstants></DefineConstants>
+		<DefineConstants Condition="'$(_CompactDependenciesDir)'!=''">MESEN_COMPACT_WINDOWS</DefineConstants>
 	</PropertyGroup>
 	<PropertyGroup>
 		<CFBundleName>Mesen</CFBundleName> <!-- Also defines .app file name -->
@@ -113,7 +121,10 @@
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.1.1" />
     <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.1.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.1" Condition="'$(_CompactDependenciesDir)'==''" />
+    <PackageReference Include="Avalonia.Win32" Version="12.1.1" Condition="'$(_CompactDependenciesDir)'!=''" />
+    <PackageReference Include="Avalonia.Skia" Version="12.1.1" Condition="'$(_CompactDependenciesDir)'!=''" />
+    <PackageReference Include="Avalonia.HarfBuzz" Version="12.1.1" Condition="'$(_CompactDependenciesDir)'!=''" />
     <PackageReference Include="Avalonia.Controls.ColorPicker" Version="12.1.1" />
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" Condition="'$(OptimizeUi)'!='true'" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.1" />
@@ -664,7 +675,8 @@
     <EmbeddedResource Include="Debugger\Utilities\LuaScripts\NtscSafeArea.lua" />
     <EmbeddedResource Include="Debugger\Utilities\LuaScripts\NesPianoRoll.lua" />
     <EmbeddedResource Include="Debugger\Utilities\LuaScripts\ReverseMode.lua" />
-    <EmbeddedResource Include="Dependencies.zip" />
+    <EmbeddedResource Include="Dependencies.zip" Condition="'$(_CompactDependenciesDir)'==''" />
+    <EmbeddedResource Include="$(_CompactDependenciesDir)\Dependencies.zip" LogicalName="Mesen.Dependencies.zip" Condition="'$(_CompactDependenciesDir)'!=''" />
     <EmbeddedResource Include="Localization\resources.en.xml" WithCulture="false" Type="Non-Resx" />
     <EmbeddedResource Include="Utilities\DipSwitchDefinitions.xml" />
   </ItemGroup>
@@ -693,7 +705,7 @@
 		<NugetDependencyFiles Include="$(OutDir)libSkiaSharp.$(DllExtension)" />
 	</ItemGroup>
 
-	<Target Name="ZipDependencies" BeforeTargets="PreBuildEvent" AfterTargets="Restore" Inputs="$(MSBuildProjectFullPath);@(DependencyFiles);@(NugetDependencyFiles);$(OutDir)NugetTimestamp.txt" Outputs="$(ProjectDir)Dependencies.zip">
+	<Target Name="ZipDependencies" Condition="'$(_CompactDependenciesDir)'==''" BeforeTargets="PreBuildEvent" AfterTargets="Restore" Inputs="$(MSBuildProjectFullPath);@(DependencyFiles);@(NugetDependencyFiles);$(OutDir)NugetTimestamp.txt" Outputs="$(ProjectDir)Dependencies.zip">
 		<RemoveDir Directories="$(OutDir)Dependencies" />
 		<Copy SourceFiles="@(DependencyFiles)" DestinationFolder="$(OutDir)Dependencies/%(RecursiveDir)" />
 
@@ -702,6 +714,24 @@
 
 		<Copy Condition="'$(RuntimeIdentifier)'=='osx-x64' Or '$(RuntimeIdentifier)'=='osx-arm64'" SourceFiles="./Assets/MesenIcon.icns" DestinationFolder="$(OutDir)" />
 		<ZipDirectory SourceDirectory="$(OutDir)Dependencies" DestinationFile="$(ProjectDir)Dependencies.zip" Overwrite="true" />
+	</Target>
+
+
+	<Target Name="CollectCompactDependencies" DependsOnTargets="ResolvePackageAssets">
+		<ItemGroup>
+			<_CompactNative Include="@(NativeCopyLocalItems)" Condition="'%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)'=='libSkiaSharp.dll' Or '%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)'=='libHarfBuzzSharp.dll'" />
+			<_CompactInput Include="@(DependencyFiles)" ArchivePath="%(DependencyFiles.RecursiveDir)%(DependencyFiles.Filename)%(DependencyFiles.Extension)" />
+			<_CompactInput Include="@(_CompactNative)" ArchivePath="%(_CompactNative.Filename)%(_CompactNative.Extension)" />
+			<FileWrites Include="$(_CompactDependenciesDir)\inputs.txt;$(_CompactDependenciesDir)\Dependencies.zip" />
+		</ItemGroup>
+		<Error Condition="'@(_CompactNative->Count())'!='2'" Text="Could not resolve the native SkiaSharp and HarfBuzzSharp libraries for $(RuntimeIdentifier)." />
+		<MakeDir Directories="$(_CompactDependenciesDir)" />
+		<WriteLinesToFile File="$(_CompactDependenciesDir)\inputs.txt" Lines="@(_CompactInput->'%(FullPath)|%(ArchivePath)')" Encoding="UTF-8" Overwrite="true" WriteOnlyWhenDifferent="true" />
+	</Target>
+
+	<Target Name="PackCompactDependencies" BeforeTargets="PrepareResourceNames" DependsOnTargets="CollectCompactDependencies" Condition="'$(_CompactDependenciesDir)'!=''"
+	        Inputs="$(MSBuildProjectFullPath);$(MSBuildProjectDirectory)\Pack-CompactDependencies.ps1;$(_CompactDependenciesDir)\inputs.txt;@(_CompactInput)" Outputs="$(_CompactDependenciesDir)\Dependencies.zip">
+		<Exec Command="pwsh -NoProfile -NonInteractive -File &quot;$(MSBuildProjectDirectory)\Pack-CompactDependencies.ps1&quot; -InputList &quot;$(_CompactDependenciesDir)\inputs.txt&quot; -Destination &quot;$(_CompactDependenciesDir)\Dependencies.zip&quot;" />
 	</Target>
 
 	<Target Name="CleanDependencies" AfterTargets="Clean">

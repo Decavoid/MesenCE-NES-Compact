@@ -112,12 +112,19 @@ namespace Mesen
 		// Avalonia configuration, don't remove; also used by visual designer.
 		public static AppBuilder BuildAvaloniaApp()
 			 => AppBuilder.Configure<App>()
+#if MESEN_COMPACT_WINDOWS
+					.UseHarfBuzz()
+					.UseWin32()
+					.UseSkia()
+					.With(new Win32PlatformOptions { })
+#else
 					.UsePlatformDetect()
 					.With(new Win32PlatformOptions { })
 					.With(new X11PlatformOptions {
 						EnableInputFocusProxy = Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") == "gamescope",
 					})
 					.With(new AvaloniaNativePlatformOptions { RenderingMode = new AvaloniaNativeRenderingMode[] { AvaloniaNativeRenderingMode.OpenGl, AvaloniaNativeRenderingMode.Software } })
+#endif
 					.LogToTrace();
 	}
 }
