@@ -26,9 +26,9 @@ jobs:
       - name: Publish the compact executable
         run: dotnet publish .\UI\UI.csproj -c Release -r win-x64 -p:CompactWindows=true -o .\build\Compact
 
-      - name: Upload Mesen.exe
+      - name: Upload Mesen-NES-Compact.exe
         uses: actions/upload-artifact@v7
         with:
           name: Mesen-compact-win-x64
-          path: build/Compact/Mesen.exe
+          path: build/Compact/Mesen-NES-Compact.exe
           if-no-files-found: error

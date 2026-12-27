@@ -1,4 +1,3 @@
-using Avalonia.Platform;
 using Avalonia.Threading;
 using Mesen.Interop;
 using Mesen.Utilities;
@@ -81,7 +80,8 @@ namespace Mesen.Config
 
 			//Icon used for shortcuts
 			using(FileStream file = File.Open(Path.Combine(iconFolder, "MesenIcon.png"), FileMode.OpenOrCreate, FileAccess.Write)) {
-				AssetLoader.Open(new Uri("avares://Mesen/Assets/MesenIcon.png")).CopyTo(file);
+				using Stream icon = ImageUtilities.OpenAsset("Assets/MesenIcon.png");
+				icon.CopyTo(file);
 			}
 
 			string desktopFile = Path.Combine(desktopFolder, "mesen.desktop");

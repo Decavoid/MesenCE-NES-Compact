@@ -37,6 +37,7 @@
 		<SolutionDir>..</SolutionDir>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(CompactWindows)'=='true' And '$(RuntimeIdentifier)'=='win-x64'">
+		<AssemblyName>Mesen-NES-Compact</AssemblyName>
 		<OptimizeUi>true</OptimizeUi>
 		<PublishSingleFile>true</PublishSingleFile>
 		<PublishAot>false</PublishAot>
