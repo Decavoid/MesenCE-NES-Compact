@@ -99,8 +99,6 @@ public:
 				case ControllerType::FcnsController:
 					_ports[i].reset(new FcnsController(emu, 0, controllers[i].Keys));
 					break;
-
-
 			}
 		}
 	}

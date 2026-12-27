@@ -9,9 +9,9 @@ namespace Mesen.Utilities
 {
 	public static class ImageUtilities
 	{
-		private static readonly Uri _assetRoot = new($"avares://{typeof(ImageUtilities).Assembly.GetName().Name}/");
+		private static readonly Uri AssetRoot = new($"avares://{typeof(ImageUtilities).Assembly.GetName().Name}/");
 
-		internal static Stream OpenAsset(string source) => AssetLoader.Open(new Uri(_assetRoot, source));
+		internal static Stream OpenAsset(string source) => AssetLoader.Open(new Uri(AssetRoot, source));
 
 		public static Image FromAsset(string source)
 		{
